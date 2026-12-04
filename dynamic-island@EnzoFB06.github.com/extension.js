@@ -35,7 +35,6 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as Mpris from 'resource:///org/gnome/shell/ui/mpris.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -2216,7 +2215,6 @@ export default class DynamicIslandExtension extends Extension {
                     this._syncTimer();
                     const minutes = Math.round(this._focusSeconds() / 60);
                     this._events?.emitTimerDone(`${minutes} min de focus`);
-                    this._postTimerNotification(minutes);
                     return GLib.SOURCE_REMOVE;
                 }
 
@@ -2227,32 +2225,17 @@ export default class DynamicIslandExtension extends Extension {
         this._syncTimer();
     }
 
-    /* Main.notify() marks everything it posts transient, and a transient
-     * notification is shown and then discarded -- which is why a finished
-     * session left nothing in the message list. Posted by hand instead, so it
-     * is still there when you come back to the machine.
+    /* No tray notification for a finished session any more.
      *
-     * Our own capsule has already announced it; the echo guard in _onEvent()
-     * keeps this from being announced a second time. */
-    _postTimerNotification(minutes) {
-        try {
-            const source = MessageTray.getSystemSource();
-            const notification = new MessageTray.Notification({
-                source,
-                title: 'Session de focus terminée',
-                body: `${minutes} minutes de focus.`,
-                gicon: new Gio.ThemedIcon({name: 'alarm-symbolic'}),
-                isTransient: false,
-                /* Critical outranks Do Not Disturb and is not quietly aged
-                 * out of the message list: a session you finished is worth
-                 * finding an hour later. */
-                urgency: MessageTray.Urgency.CRITICAL,
-            });
-            source.addNotification(notification);
-        } catch (e) {
-            logError(e, 'dynamic-island: could not post the focus notification');
-        }
-    }
+     * It was posted so the session would still be findable later, then made
+     * critical so it would not be aged out -- and critical is precisely what
+     * makes GNOME show a banner that waits to be dismissed by hand, whatever
+     * the banner-blocking says. Every test timer left one more card stacked up
+     * for someone to close one at a time.
+     *
+     * The capsule already parks until clicked and rings while it waits. That
+     * is the alert; a second one that has to be tidied up afterwards is not
+     * worth what it costs. */
 
     _timerStop() {
         this._timerRunning = false;
