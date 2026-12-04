@@ -2657,6 +2657,9 @@ export default class DynamicIslandExtension extends Extension {
          * of a focus session is the one event worth insisting on, so it rings
          * three times -- still short enough not to become an irritation. */
         const times = kind === EventKind.TIMER ? TIMER_CHIMES : 1;
+
+        /* A previous alarm's cancellable must not silence this one. */
+        this._cancelChime();
         this._chime(name, times);
     }
 
@@ -2664,9 +2667,18 @@ export default class DynamicIslandExtension extends Extension {
         if (remaining <= 0)
             return;
 
+        /* Every chime of a sequence shares one cancellable, and that is what
+         * the mute button actually acts on. Cancelling the timer alone stopped
+         * the chimes not yet started and nothing else -- and since
+         * alarm-clock-elapsed runs for six seconds while the chimes are nine
+         * tenths of a second apart, all three were already playing by the time
+         * anyone could reach the button. The capsule vanished and the noise
+         * carried on. */
+        this._chimeCancel ??= new Gio.Cancellable();
+
         try {
             global.display.get_sound_player()
-                .play_from_theme(name, 'Dynamic Island', null);
+                .play_from_theme(name, 'Dynamic Island', this._chimeCancel);
         } catch (e) {
             logError(e, 'dynamic-island: could not play the event sound');
             return;
@@ -2688,6 +2700,12 @@ export default class DynamicIslandExtension extends Extension {
         if (this._chimeTimer) {
             GLib.Source.remove(this._chimeTimer);
             this._chimeTimer = 0;
+        }
+
+        /* Stops what is already playing, not just what was still to come. */
+        if (this._chimeCancel) {
+            this._chimeCancel.cancel();
+            this._chimeCancel = null;
         }
     }
 
