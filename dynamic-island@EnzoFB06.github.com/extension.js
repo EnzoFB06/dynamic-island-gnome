@@ -254,6 +254,9 @@ export default class DynamicIslandExtension extends Extension {
         this._eventQueue = [];
         this._capsule = new DetachedCapsule({
             settings: this._settings,
+            /* Stops the chimes that are still queued. The sound already
+             * playing cannot be recalled, but the ones after it can. */
+            onSilence: () => this._cancelChime(),
             onDone: () => {
                 /* Let the island come back if it should -- the conditions may
                  * have changed while the capsule was up. */

@@ -121,7 +121,9 @@ The capsule plays in three acts, after
 3. **away** — it lifts, shrinks and fades.
 
 A finished focus session is the exception: it rings three times and then parks
-in its compact form until clicked, instead of leaving on its own. Every other
+in its compact form until clicked, instead of leaving on its own. It carries
+the only control a capsule has -- a mute button that stops the chimes still to
+come and puts the capsule away. Every other
 event is news you either caught or did not; that one is the end of something
 you asked to be told about, and announcing it to an empty chair is the same as
 not announcing it. Anything that happens afterwards still gets through -- the

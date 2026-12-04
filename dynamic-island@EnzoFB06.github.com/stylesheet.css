@@ -354,6 +354,19 @@
   font-weight: 500;
 }
 
+/* The only control a capsule carries. Round, quiet, and out of the way of
+ * the text it sits beside. */
+#dynamicIslandCapsule .di-capsule-silence {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 5px;
+  color: #ffffff;
+}
+
+#dynamicIslandCapsule .di-capsule-silence:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
 #dynamicIslandCapsule .di-capsule-body {
   font-size: 11px;
   color: rgba(255, 255, 255, 0.62);

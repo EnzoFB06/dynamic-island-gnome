@@ -87,9 +87,10 @@ const Phase = {
 };
 
 export class DetachedCapsule {
-    constructor({settings, onDone}) {
+    constructor({settings, onDone, onSilence}) {
         this._settings = settings;
         this._onDone = onDone;
+        this._onSilence = onSilence;
 
         this._phase = null;
         this._event = null;
@@ -157,6 +158,27 @@ export class DetachedCapsule {
         this._title.clutter_text.ellipsize = 3;
         this._text.add_child(this._title);
 
+        /* Only the finished timer rings and only it parks, so only it needs a
+         * way to be told enough. Anything else is gone before you could reach
+         * for a button. */
+        this._silence = new St.Button({
+            style_class: 'di-button di-capsule-silence',
+            /* Not an alarm clock: the tile on the left already is one, and
+             * two identical bells side by side say nothing about which one
+             * you are meant to press. A crossed-out speaker says "silence". */
+            child: new St.Icon({
+                icon_name: 'audio-volume-muted-symbolic',
+                icon_size: 16,
+            }),
+            y_align: Clutter.ActorAlign.CENTER,
+            can_focus: true,
+            visible: false,
+        });
+        this._silence.connect('clicked', () => {
+            this._onSilence?.();
+            this.dismiss();
+        });
+
         this._bodyLabel = new St.Label({style_class: 'di-capsule-body'});
         /* Wrapped, not ellipsized. The two are alternatives in Pango -- a text
          * allowed to cut itself never wraps, which is why the body stayed on
@@ -166,6 +188,8 @@ export class DetachedCapsule {
         this._bodyLabel.clutter_text.ellipsize = 0; /* Pango NONE */
         this._bodyLabel.clutter_text.line_wrap = true;
         this._text.add_child(this._bodyLabel);
+
+        this._body.add_child(this._silence);
 
         /* Hovering holds whatever act it is in. Something you are still reading
          * should not be taken away because a timer says so. */
@@ -306,6 +330,7 @@ export class DetachedCapsule {
             }
         }
 
+        this._onSilence?.();
         this.dismiss();
         return Clutter.EVENT_STOP;
     }
@@ -461,6 +486,7 @@ export class DetachedCapsule {
             : Clutter.ActorAlign.CENTER;
         this._text.x_expand = full;
 
+        this._silence.visible = this._event?.kind === EventKind.TIMER;
         this._appLabel.visible = full && !!this._event?.appName;
         this._bodyLabel.visible = full && !!this._event?.body;
         this._title.style_class = full
