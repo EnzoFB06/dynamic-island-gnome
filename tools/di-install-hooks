@@ -29,7 +29,14 @@ EVENTS = [
     "SessionEnd",
 ]
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "di-agent-hook")
+SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "di-agent-hook")
+
+# The hook is registered by absolute path, and a path inside the repository
+# breaks the moment the repository is moved -- Claude Code then runs a command
+# that is not there, silently, and the Agents pane reports that no hook is
+# installed. So a copy is kept somewhere stable and that is what gets
+# registered; re-running this command refreshes the copy.
+INSTALLED = os.path.expanduser("~/.local/share/dynamic-island/di-agent-hook")
 SETTINGS = os.path.expanduser("~/.claude/settings.json")
 
 
@@ -57,18 +64,25 @@ def is_ours(entry):
     return any(h.get("command", "").endswith("di-agent-hook") for h in hooks)
 
 
+def install_copy():
+    """Refresh the stable copy the settings point at."""
+    os.makedirs(os.path.dirname(INSTALLED), exist_ok=True)
+    shutil.copy2(SOURCE, INSTALLED)
+    os.chmod(INSTALLED, 0o755)
+
+
 def register(data):
-    changed = False
+    # Always clear ours first. Skipping when an entry of ours already exists
+    # would leave a stale path in place -- which is exactly how this broke:
+    # the registered command still pointed into a directory that had since
+    # been moved.
+    changed = unregister(data)
 
     for event in EVENTS:
-        entries = entries_for(data, event)
-        if any(is_ours(entry) for entry in entries):
-            continue
+        entries_for(data, event).append(
+            {"hooks": [{"type": "command", "command": INSTALLED}]})
 
-        entries.append({"hooks": [{"type": "command", "command": HOOK}]})
-        changed = True
-
-    return changed
+    return True if EVENTS else changed
 
 
 def unregister(data):
@@ -98,8 +112,11 @@ def main():
     remove = "--remove" in sys.argv
     dry_run = "--print" in sys.argv
 
-    if not os.path.exists(HOOK):
-        sys.exit(f"{HOOK} is missing; run this from the repository.")
+    if not remove and not os.path.exists(SOURCE):
+        sys.exit(f"{SOURCE} is missing; run this from the repository.")
+
+    if not remove and not dry_run:
+        install_copy()
 
     data = load()
     changed = unregister(data) if remove else register(data)
@@ -126,6 +143,7 @@ def main():
 
     print(("Removed from " if remove else "Registered in ") + SETTINGS)
     if not remove:
+        print(f"Hook installed at {INSTALLED}")
         print("New Claude Code sessions will report to the island.")
 
 
