@@ -96,7 +96,7 @@ class Gauge {
             this._value.text = '--';
         } else {
             this._fraction = Math.min(1, Math.max(0, fraction));
-            this._value.text = `${Math.round(this._fraction * 100)}`;
+            this._value.text = `${Math.round(this._fraction * 100)} %`;
         }
 
         this._area.queue_repaint();
