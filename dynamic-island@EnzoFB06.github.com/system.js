@@ -10,12 +10,24 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const GAUGE_SIZE = 56;
 const GAUGE_THICKNESS = 5;
 const SAMPLE_MS = 1500;
 const PRIME_MS = 250;
+
+/* The full system monitor, for when three rings are not enough. Resources
+ * first, then whatever the desktop ships, so the button is useful on a
+ * machine that does not have it. */
+const MONITOR_APPS = [
+    'net.nokyan.Resources.desktop',
+    'gnome-system-monitor.desktop',
+    'org.gnome.SystemMonitor.desktop',
+];
 
 const METRICS = [
     {id: 'cpu', label: 'CPU', rgb: [0x6a / 255, 0xa9 / 255, 0xe0 / 255]},
@@ -164,6 +176,50 @@ export class SystemPane {
         this._up = this._rateRow(side, 'go-up-symbolic');
         this._uptime = new St.Label({style_class: 'di-system-uptime', text: ''});
         side.add_child(this._uptime);
+
+        this._buildLaunchButton();
+    }
+
+    /* Three rings answer "is anything wrong"; they cannot answer "what". This
+     * hands the question to the application that can. */
+    _buildLaunchButton() {
+        const app = this._monitorApp();
+        if (!app)
+            return;
+
+        this._launch = new St.Button({
+            style_class: 'di-button',
+            child: new St.Icon({
+                icon_name: 'utilities-system-monitor-symbolic',
+                icon_size: 17,
+            }),
+            y_align: Clutter.ActorAlign.CENTER,
+            can_focus: true,
+        });
+
+        this._launch.connect('clicked', () => {
+            const target = this._monitorApp();
+            if (!target)
+                return;
+
+            target.activate();
+            /* The island is in the way of the window it just opened. */
+            Main.overview.hide();
+        });
+
+        this.actor.add_child(this._launch);
+    }
+
+    _monitorApp() {
+        const system = Shell.AppSystem.get_default();
+
+        for (const id of MONITOR_APPS) {
+            const app = system.lookup_app(id);
+            if (app)
+                return app;
+        }
+
+        return null;
     }
 
     _rateRow(parent, iconName) {

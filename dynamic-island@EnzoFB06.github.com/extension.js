@@ -107,6 +107,10 @@ const COVER_MAX_BYTES = 5 * 1024 * 1024;
 const TIMER_ECHO_MS = 1500;
 const EVENT_QUEUE_MAX = 3;
 
+/* How insistently a finished session rings, and how far apart. */
+const TIMER_CHIMES = 3;
+const TIMER_CHIME_GAP = 900;
+
 /* Freedesktop sound theme names, all present in the stock theme. There is no
  * entry the desktop plays for "a timer you set has run out", so the alarm is
  * the nearest honest one. */
@@ -311,6 +315,7 @@ export default class DynamicIslandExtension extends Extension {
         this._cancelAllHideTimers();
         this._cancelSyncTimer();
         this._cancelExpandTimer();
+        this._cancelChime();
         this._stopCollapseWatchdog();
         this._releaseGrabs();
         this._events?.stop();
@@ -2235,6 +2240,10 @@ export default class DynamicIslandExtension extends Extension {
                 body: `${minutes} minutes de focus.`,
                 gicon: new Gio.ThemedIcon({name: 'alarm-symbolic'}),
                 isTransient: false,
+                /* Critical outranks Do Not Disturb and is not quietly aged
+                 * out of the message list: a session you finished is worth
+                 * finding an hour later. */
+                urgency: MessageTray.Urgency.CRITICAL,
             });
             source.addNotification(notification);
         } catch (e) {
@@ -2587,6 +2596,13 @@ export default class DynamicIslandExtension extends Extension {
             return;
 
         this._eventQueue.push(event);
+
+        /* The finished-timer capsule waits indefinitely, so it would otherwise
+         * sit on top of everything that happened afterwards. News still gets
+         * through: it stands down, and the queue carries on. */
+        if (this._capsule?.parked)
+            this._capsule.dismiss();
+
         this._pumpEvents();
     }
 
@@ -2634,11 +2650,41 @@ export default class DynamicIslandExtension extends Extension {
         if (!name)
             return;
 
+        /* One chime is a sound you can be looking the other way for. The end
+         * of a focus session is the one event worth insisting on, so it rings
+         * three times -- still short enough not to become an irritation. */
+        const times = kind === EventKind.TIMER ? TIMER_CHIMES : 1;
+        this._chime(name, times);
+    }
+
+    _chime(name, remaining) {
+        if (remaining <= 0)
+            return;
+
         try {
             global.display.get_sound_player()
                 .play_from_theme(name, 'Dynamic Island', null);
         } catch (e) {
             logError(e, 'dynamic-island: could not play the event sound');
+            return;
+        }
+
+        if (remaining <= 1)
+            return;
+
+        this._cancelChime();
+        this._chimeTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TIMER_CHIME_GAP,
+            () => {
+                this._chimeTimer = 0;
+                this._chime(name, remaining - 1);
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
+    _cancelChime() {
+        if (this._chimeTimer) {
+            GLib.Source.remove(this._chimeTimer);
+            this._chimeTimer = 0;
         }
     }
 

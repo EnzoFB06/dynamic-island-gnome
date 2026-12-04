@@ -183,6 +183,11 @@ export class DetachedCapsule {
         return !!this._phase;
     }
 
+    /* Showing, with nothing scheduled to take it away: the parked timer. */
+    get parked() {
+        return !!this._phase && this._phaseTimer === 0;
+    }
+
     /* ----------------------------------------------------------- showing */
 
     show(event, {ringDots = 8} = {}) {
@@ -309,6 +314,14 @@ export class DetachedCapsule {
 
     _armPhaseTimer() {
         this._cancelPhaseTimer();
+
+        /* A finished focus session waits for you. Every other event is news
+         * you either caught or did not, and goes away on its own; this one is
+         * the end of something you asked to be told about, and announcing it
+         * to an empty chair is the same as not announcing it. It parks in its
+         * compact form until clicked. */
+        if (this._phase === Phase.COMPACT && this._event?.kind === EventKind.TIMER)
+            return;
 
         const key = this._phase === Phase.FULL ? 'event-dwell' : 'event-compact-dwell';
         const delay = this._settings.get_int(key);

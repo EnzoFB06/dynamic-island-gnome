@@ -93,7 +93,9 @@ The panes:
   modal grab swallows every click, so a field with no obvious way out of it is
   a session that looks frozen.
 - **System** — processor, memory and disk as rings, with network throughput and
-  uptime beside them, sampled only while the pane is on screen.
+  uptime beside them, sampled only while the pane is on screen. A button opens
+  the full system monitor, because three rings can say that something is wrong
+  but not what.
 
 ## Events
 
@@ -117,6 +119,13 @@ The capsule plays in three acts, after
    lingers there, the part you catch out of the corner of your eye after you
    have stopped reading;
 3. **away** — it lifts, shrinks and fades.
+
+A finished focus session is the exception: it rings three times and then parks
+in its compact form until clicked, instead of leaving on its own. Every other
+event is news you either caught or did not; that one is the end of something
+you asked to be told about, and announcing it to an empty chair is the same as
+not announcing it. Anything that happens afterwards still gets through -- the
+parked capsule stands down for it.
 
 The capsule **replaces** the shell's banner rather than joining it: without
 that the two are drawn over each other, in the same corner, saying the same
