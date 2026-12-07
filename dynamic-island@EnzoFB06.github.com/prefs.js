@@ -109,21 +109,25 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
          * which is the unit anyone setting a session thinks in. The island
          * itself has presets, a scroll on the ring and a field you type into,
          * so this row is the long way round -- it exists for completeness. */
+        /* Seconds, not minutes. Shown in minutes it could not express a
+         * forty-second session -- and worse, opening the preferences would
+         * round one to the nearest minute and write that back, quietly
+         * destroying a length set in the island. */
         const duration = new Adw.SpinRow({
             title: 'Duree d\u2019une session',
-            subtitle: 'En minutes. Dans l\u2019encoche : les prereglages, la molette sur '
-                + 'l\u2019anneau, ou un clic sur le temps pour le saisir.',
+            subtitle: 'En secondes. Dans l\u2019encoche : les prereglages, la molette '
+                + 'sur l\u2019anneau, ou un clic sur le temps pour le saisir.',
             adjustment: new Gtk.Adjustment({
-                lower: 1, upper: 1440, step_increment: 1, page_increment: 5,
+                lower: 1, upper: 86400, step_increment: 10, page_increment: 60,
             }),
         });
-        duration.value = Math.round(settings.get_int('focus-seconds') / 60);
+        duration.value = settings.get_int('focus-seconds');
         duration.connect('notify::value',
-            () => settings.set_int('focus-seconds', Math.round(duration.value) * 60));
+            () => settings.set_int('focus-seconds', Math.round(duration.value)));
         settings.connect('changed::focus-seconds', () => {
-            const minutes = Math.round(settings.get_int('focus-seconds') / 60);
-            if (Math.round(duration.value) !== minutes)
-                duration.value = minutes;
+            const seconds = settings.get_int('focus-seconds');
+            if (Math.round(duration.value) !== seconds)
+                duration.value = seconds;
         });
         timer.add(duration);
 

@@ -239,7 +239,11 @@
          and storing minutes made the smallest step a minute by construction. -->
     <key name="focus-seconds" type="i">
       <default>2700</default>
-      <range min="30" max="86400"/>
+      <!-- One second. The floor used to be thirty, which was an invented
+           limit: the editor has a seconds field and the ring counts seconds,
+           so there was nothing below half a minute that the timer could not
+           already do. -->
+      <range min="1" max="86400"/>
       <summary>Length of a focus session, in seconds</summary>
     </key>
 
