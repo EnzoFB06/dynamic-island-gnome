@@ -168,6 +168,29 @@ make install-hooks  # register in ~/.claude/settings.json
 make uninstall-hooks
 ```
 
+### T3 Code
+
+T3 Code has no hooks, so nothing can be asked to announce itself. It does keep
+its own state in SQLite, and one table answers the question directly:
+`orchestration_v2_projection_runs` holds a row per agent turn, with its
+provider and a status that reads `running` while the agent works.
+
+`tools/di-t3-bridge` polls that table every two seconds and writes the same
+per-agent files the Claude hook writes, so the island needs to know nothing
+about T3. The database is opened immutable -- read, never written, no locking,
+no WAL recovery -- so it cannot disturb the application that owns it.
+
+```bash
+make install-t3     # copy the bridge and start it as a user service
+make uninstall-t3
+```
+
+Its agents are drawn in violet rather than coral: the same silhouette, because
+the shape is what says an agent is working, and a different hue, because the
+colour is what says whose. Their own mark is not used -- T3 ships no
+Antigravity artwork, and drawing a company's logo from memory would be
+inventing it.
+
 It merges into whatever that file already holds and backs it up first. The state
 directory lives under `XDG_RUNTIME_DIR`, so it is wiped on reboot, and the island
 ages out any session that stops reporting. Entirely optional — every other pane

@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Report T3 Code's running agents to the Dynamic Island.
+
+T3 has no hooks, so nothing can be asked to tell us when an agent starts. It
+does keep its own state in SQLite, and one table answers the question
+directly: orchestration_v2_projection_runs holds a row per agent turn, with
+its provider and a status that reads "running" while the agent works.
+
+That database is read, never written, and opened immutable so this cannot
+block or corrupt the application that owns it. The island is not told about
+T3 at all: this writes the same per-agent files the Claude Code hook writes,
+into the same directory the island already watches.
+"""
+
+import json
+import os
+import sqlite3
+import sys
+import time
+
+STATE_DB = os.path.expanduser("~/.t3/userdata/statev2.sqlite")
+POLL_SECONDS = 2.0
+
+QUERY = """
+    SELECT r.run_id, r.provider, t.title
+      FROM orchestration_v2_projection_runs AS r
+      LEFT JOIN orchestration_v2_projection_threads AS t
+        ON t.thread_id = r.thread_id
+     WHERE r.status = 'running'
+"""
+
+
+def state_dir():
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    base = runtime if runtime else os.path.expanduser("~/.cache")
+    path = os.path.join(base, "dynamic-island", "agents")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def running():
+    """The agents T3 says are working, or None if it cannot be asked."""
+    if not os.path.exists(STATE_DB):
+        return None
+
+    try:
+        # immutable: no locking, no WAL recovery, no write of any kind. The
+        # cost is that a run started in the last moment may not be visible
+        # yet, which a two-second poll makes irrelevant.
+        db = sqlite3.connect(f"file:{STATE_DB}?immutable=1", uri=True)
+        try:
+            return db.execute(QUERY).fetchall()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        # Mid-write, or a schema that moved under us. Reporting "nothing"
+        # would blink every robot off; reporting None leaves them alone.
+        return None
+
+
+def write(directory, run_id, provider, title):
+    path = os.path.join(directory, f"t3-{run_id}.json")
+    record = {
+        "session_id": f"t3-{run_id}",
+        "label": title or "T3 Code",
+        "state": "running",
+        "tool": provider or "",
+        "subagents": 0,
+        "updated": int(time.time()),
+        # What the island draws from: a different family of agent.
+        "source": "t3",
+        "provider": provider or "t3",
+    }
+
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as handle:
+        json.dump(record, handle)
+    os.replace(tmp, path)
+
+
+def sweep(directory, keep):
+    """Our own files for runs that have stopped."""
+    for name in os.listdir(directory):
+        if not name.startswith("t3-") or not name.endswith(".json"):
+            continue
+        if name in keep:
+            continue
+        try:
+            os.unlink(os.path.join(directory, name))
+        except FileNotFoundError:
+            pass
+
+
+def main():
+    once = "--once" in sys.argv
+    directory = state_dir()
+
+    while True:
+        rows = running()
+        if rows is not None:
+            keep = set()
+            for run_id, provider, title in rows:
+                write(directory, run_id, provider, title)
+                keep.add(f"t3-{run_id}.json")
+            sweep(directory, keep)
+
+        if once:
+            print(f"{len(rows or [])} agent(s) T3 en cours")
+            return
+
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

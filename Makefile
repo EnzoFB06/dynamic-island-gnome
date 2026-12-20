@@ -1,7 +1,7 @@
 UUID = dynamic-island@EnzoFB06.github.com
 INSTALL_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 
-.PHONY: all install uninstall enable disable schemas pack clean install-hooks uninstall-hooks show-hooks
+.PHONY: all install uninstall enable disable schemas pack clean install-hooks uninstall-hooks show-hooks install-t3 uninstall-t3
 
 all: schemas
 
@@ -41,6 +41,22 @@ install-hooks:
 
 uninstall-hooks:
 	./tools/di-install-hooks --remove
+
+# T3 Code has no hooks to register, so its agents are reported by a small
+# service that reads T3's own state database. Same state files, same island.
+install-t3:
+	install -Dm755 tools/di-t3-bridge $(HOME)/.local/share/dynamic-island/di-t3-bridge
+	install -Dm644 tools/di-t3-bridge.service \
+		$(HOME)/.config/systemd/user/di-t3-bridge.service
+	systemctl --user daemon-reload
+	systemctl --user enable --now di-t3-bridge.service
+	@echo "Bridge running; T3's agents will appear in the island."
+
+uninstall-t3:
+	-systemctl --user disable --now di-t3-bridge.service
+	rm -f $(HOME)/.config/systemd/user/di-t3-bridge.service
+	rm -f $(HOME)/.local/share/dynamic-island/di-t3-bridge
+	systemctl --user daemon-reload
 
 # Writes nothing -- prints the settings file as it would be written.
 show-hooks:

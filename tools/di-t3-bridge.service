@@ -1,0 +1,12 @@
+[Unit]
+Description=Dynamic Island — report T3 Code's running agents
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/dynamic-island/di-t3-bridge
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

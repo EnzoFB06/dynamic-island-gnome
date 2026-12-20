@@ -50,6 +50,22 @@ const DONE_GRACE_S = 6;
 const CORAL = [0xd9 / 255, 0x77 / 255, 0x57 / 255];
 const FACE = [0x2a / 255, 0x17 / 255, 0x10 / 255];
 
+/* A second family of agent. T3 Code runs its own providers -- Antigravity
+ * among them -- and they are not Claude, so they should not be drawn as
+ * Claude. Same silhouette, because the shape is what says "an agent is
+ * working"; a different hue, because the colour is what says whose.
+ *
+ * Their own mark is not used: T3 ships no Antigravity artwork, and drawing a
+ * company's logo from memory would be inventing it. */
+const VIOLET = [0x8b / 255, 0x7f / 255, 0xe8 / 255];
+const VIOLET_FACE = [0x1b / 255, 0x16 / 255, 0x2e / 255];
+
+function paletteFor(source) {
+    return source === 't3'
+        ? {body: VIOLET, face: VIOLET_FACE}
+        : {body: CORAL, face: FACE};
+}
+
 const STATE_LIGHT = {
     running: [1, 1, 1],
     waiting: [0xe8 / 255, 0xa4 / 255, 0x4c / 255],
@@ -135,6 +151,7 @@ function roundedRect(cr, x, y, width, height, radius) {
 export class Robot {
     constructor(size = 30) {
         this._state = 'idle';
+        this._palette = paletteFor(null);
         this._size = size;
         this._height = Math.round(size * ART_HEIGHT / ART_WIDTH);
 
@@ -155,6 +172,15 @@ export class Robot {
             return;
 
         this._state = state;
+        this.actor?.queue_repaint();
+    }
+
+    setSource(source) {
+        const palette = paletteFor(source);
+        if (palette.body === this._palette.body)
+            return;
+
+        this._palette = palette;
         this.actor?.queue_repaint();
     }
 
@@ -185,10 +211,12 @@ export class Robot {
 
         const dim = state === 'idle' ? 0.5 : 1;
         const [lr, lg, lb] = STATE_LIGHT[state] ?? STATE_LIGHT.idle;
+        const body = this._palette.body;
+        const face = this._palette.face;
 
         /* antenna */
         cr.setLineWidth(1.6);
-        cr.setSourceRGBA(CORAL[0], CORAL[1], CORAL[2], dim);
+        cr.setSourceRGBA(body[0], body[1], body[2], dim);
         cr.moveTo(ART_WIDTH / 2, 9);
         cr.lineTo(ART_WIDTH / 2, 4);
         cr.stroke();
@@ -209,7 +237,7 @@ export class Robot {
         cr.fill();
 
         /* head */
-        cr.setSourceRGBA(CORAL[0], CORAL[1], CORAL[2], dim);
+        cr.setSourceRGBA(body[0], body[1], body[2], dim);
         roundedRect(cr, 3.5, 9, ART_WIDTH - 7, 19, 6);
         cr.fill();
 
@@ -219,7 +247,7 @@ export class Robot {
             ? Math.sin(phase * 2 * Math.PI) * 1.3
             : 0;
 
-        cr.setSourceRGBA(FACE[0], FACE[1], FACE[2], dim);
+        cr.setSourceRGBA(face[0], face[1], face[2], dim);
 
         if (state === 'done') {
             /* Shut and curved upward. Two short arcs, drawn as the bottom half
@@ -408,6 +436,7 @@ export class AgentWatcher {
             label: String(data.label ?? 'claude'),
             state,
             tool: String(data.tool ?? ''),
+            source: data.source === 't3' ? 't3' : 'claude',
             subagents: Number.isFinite(data.subagents) ? data.subagents : 0,
             updated: Number.isFinite(data.updated) ? data.updated : 0,
         };
@@ -613,7 +642,9 @@ export class AgentsPane {
             this._rows.set(agent.id, row);
         }
 
-        this._set.robotFor(agent.id).setState(agent.state);
+        const robot = this._set.robotFor(agent.id);
+        robot.setSource(agent.source);
+        robot.setState(agent.state);
 
         row._diName.text = agent.label;
         row._diState.text = agent.tool
@@ -672,6 +703,7 @@ export class AgentStrip {
 
         for (const [index, agent] of shown.entries()) {
             const robot = this._set.robotFor(agent.id);
+            robot.setSource(agent.source);
             robot.setState(agent.state);
 
             if (robot.actor.get_parent() !== this.actor)
