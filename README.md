@@ -177,19 +177,18 @@ provider and a status that reads `running` while the agent works.
 
 `tools/di-t3-bridge` polls that table every two seconds and writes the same
 per-agent files the Claude hook writes, so the island needs to know nothing
-about T3. The database is opened immutable -- read, never written, no locking,
-no WAL recovery -- so it cannot disturb the application that owns it.
+about T3. The database is opened read-only, and nothing is reported once the T3
+server is gone, since a crash leaves its runs marked as running.
 
 ```bash
 make install-t3     # copy the bridge and start it as a user service
 make uninstall-t3
 ```
 
-Its agents are drawn in violet rather than coral: the same silhouette, because
-the shape is what says an agent is working, and a different hue, because the
-colour is what says whose. Their own mark is not used -- T3 ships no
-Antigravity artwork, and drawing a company's logo from memory would be
-inventing it.
+Antigravity agents are drawn with the Antigravity mark, which bobs while one is
+working; other T3 providers get the robot in violet. The mark is from
+[lobe-icons](https://github.com/lobehub/lobe-icons) (MIT) and is a trademark of
+its owner, used here only to say whose agent is running.
 
 It merges into whatever that file already holds and backs it up first. The state
 directory lives under `XDG_RUNTIME_DIR`, so it is wiped on reboot, and the island

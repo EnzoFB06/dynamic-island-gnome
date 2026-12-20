@@ -6,10 +6,11 @@ does keep its own state in SQLite, and one table answers the question
 directly: orchestration_v2_projection_runs holds a row per agent turn, with
 its provider and a status that reads "running" while the agent works.
 
-That database is read, never written, and opened immutable so this cannot
-block or corrupt the application that owns it. The island is not told about
-T3 at all: this writes the same per-agent files the Claude Code hook writes,
-into the same directory the island already watches.
+That database is opened read-only, through SQLite's normal locking. Not with
+immutable=1: that skips the write-ahead log, which is where T3's latest commits
+sit until a checkpoint, so agents showed up and went away late. The island is
+not told about T3 at all: this writes the same per-agent files the Claude Code
+hook writes, into the same directory the island already watches.
 """
 
 import json
@@ -19,7 +20,13 @@ import sys
 import time
 
 STATE_DB = os.path.expanduser("~/.t3/userdata/statev2.sqlite")
+RUNTIME = os.path.expanduser("~/.t3/userdata/server-runtime.json")
 POLL_SECONDS = 2.0
+
+# The island drops a working agent that has been silent for an hour, so a long
+# run is re-announced well before that -- and otherwise left alone, because each
+# write makes the island rescan.
+REFRESH_SECONDS = 300
 
 QUERY = """
     SELECT r.run_id, r.provider, t.title
@@ -38,16 +45,28 @@ def state_dir():
     return path
 
 
+def t3_alive():
+    """Whether the T3 server that owns the database is still there.
+
+    A crash or a power cut leaves its runs marked "running" for good, so the
+    status only means something while somebody is there to change it.
+    """
+    try:
+        with open(RUNTIME) as handle:
+            pid = int(json.load(handle)["pid"])
+        with open(f"/proc/{pid}/cmdline", "rb") as handle:
+            return b"t3" in handle.read().lower()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def running():
     """The agents T3 says are working, or None if it cannot be asked."""
-    if not os.path.exists(STATE_DB):
-        return None
+    if not t3_alive() or not os.path.exists(STATE_DB):
+        return []
 
     try:
-        # immutable: no locking, no WAL recovery, no write of any kind. The
-        # cost is that a run started in the last moment may not be visible
-        # yet, which a two-second poll makes irrelevant.
-        db = sqlite3.connect(f"file:{STATE_DB}?immutable=1", uri=True)
+        db = sqlite3.connect(f"file:{STATE_DB}?mode=ro", uri=True, timeout=1)
         try:
             return db.execute(QUERY).fetchall()
         finally:
@@ -71,6 +90,15 @@ def write(directory, run_id, provider, title):
         "source": "t3",
         "provider": provider or "t3",
     }
+
+    try:
+        with open(path) as handle:
+            old = json.load(handle)
+        fresh = record["updated"] - old.get("updated", 0) < REFRESH_SECONDS
+        if fresh and {**old, "updated": 0} == {**record, "updated": 0}:
+            return
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
 
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w") as handle:

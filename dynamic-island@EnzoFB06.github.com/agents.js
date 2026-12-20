@@ -23,6 +23,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
 /* Design space for the drawing, scaled to whatever size is asked for, so the
  * 15 px robot in the collapsed pill and the 30 px one in the pane are the same
  * robot. */
@@ -50,15 +52,18 @@ const DONE_GRACE_S = 6;
 const CORAL = [0xd9 / 255, 0x77 / 255, 0x57 / 255];
 const FACE = [0x2a / 255, 0x17 / 255, 0x10 / 255];
 
-/* A second family of agent. T3 Code runs its own providers -- Antigravity
- * among them -- and they are not Claude, so they should not be drawn as
- * Claude. Same silhouette, because the shape is what says "an agent is
- * working"; a different hue, because the colour is what says whose.
- *
- * Their own mark is not used: T3 ships no Antigravity artwork, and drawing a
- * company's logo from memory would be inventing it. */
+/* T3 Code runs agents of its own, and they are not all Claude. Antigravity has
+ * a mark and is drawn with it; a provider without one gets the robot in violet,
+ * so that it is at least not mistaken for Claude. */
 const VIOLET = [0x8b / 255, 0x7f / 255, 0xe8 / 255];
 const VIOLET_FACE = [0x1b / 255, 0x16 / 255, 0x2e / 255];
+
+/* The Antigravity mark comes from lobehub/lobe-icons (MIT). Resolved from this
+ * module rather than from the extension object, which is not at hand here. */
+const MARKS = {
+    antigravity: Gio.File.new_for_uri(import.meta.url)
+        .get_parent().resolve_relative_path('icons/antigravity.svg'),
+};
 
 function paletteFor(source) {
     return source === 't3'
@@ -108,7 +113,10 @@ const clock = {
 
     _sync() {
         if (this._users.size > 0 && !this._timeline) {
+            /* A timeline takes its frames from the actor it is tied to. Without
+             * one, start() only logs a warning, and nothing ever moves. */
             const timeline = new Clutter.Timeline({
+                actor: Main.layoutManager.uiGroup,
                 duration: CYCLE_MS,
                 repeat_count: -1,
             });
@@ -149,9 +157,9 @@ function roundedRect(cr, x, y, width, height, radius) {
 }
 
 export class Robot {
-    constructor(size = 30) {
+    constructor(size = 30, source = null) {
         this._state = 'idle';
-        this._palette = paletteFor(null);
+        this._palette = paletteFor(source);
         this._size = size;
         this._height = Math.round(size * ART_HEIGHT / ART_WIDTH);
 
@@ -172,15 +180,6 @@ export class Robot {
             return;
 
         this._state = state;
-        this.actor?.queue_repaint();
-    }
-
-    setSource(source) {
-        const palette = paletteFor(source);
-        if (palette.body === this._palette.body)
-            return;
-
-        this._palette = palette;
         this.actor?.queue_repaint();
     }
 
@@ -285,6 +284,68 @@ export class Robot {
 
         this.actor = null;
     }
+}
+
+/* An agent that has a logo instead of a face. Same interface as Robot and same
+ * vocabulary -- it bobs while working, breathes while waiting on you, and tips
+ * over once finished -- but the motion is carried by the actor's transform,
+ * since the artwork itself is fixed. */
+class Mark {
+    constructor(size, file) {
+        this._state = 'idle';
+        this._size = size;
+
+        this.actor = new St.Icon({
+            gicon: new Gio.FileIcon({file}),
+            icon_size: size,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this.actor.set_pivot_point(0.5, 0.6);
+    }
+
+    get animated() {
+        return this._state === 'running' || this._state === 'waiting';
+    }
+
+    setState(state) {
+        if (this._state === state)
+            return;
+
+        this._state = state;
+        this.tick();
+    }
+
+    tick() {
+        if (!this.actor)
+            return;
+
+        const wave = Math.sin(clock.phase * 2 * Math.PI);
+
+        this.actor.translation_y =
+            this._state === 'running' ? wave * this._size * 0.09 : 0;
+        this.actor.rotation_angle_z = this._state === 'done' ? -14 : 0;
+
+        if (this._state === 'waiting')
+            this.actor.opacity = Math.round(185 + 70 * wave);
+        else
+            this.actor.opacity = this._state === 'idle' ? 128 : 255;
+    }
+
+    destroy() {
+        /* Guarded for the same reason as Robot.destroy(). */
+        try {
+            this.actor?.destroy();
+        } catch (e) {
+            logError(e, 'dynamic-island: a relayout threw while destroying a mark');
+        }
+
+        this.actor = null;
+    }
+}
+
+function figureFor(agent, size) {
+    const mark = agent?.source === 't3' ? MARKS[agent.provider] : null;
+    return mark ? new Mark(size, mark) : new Robot(size, agent?.source);
 }
 
 /* ----------------------------------------------------------------- watcher */
@@ -437,6 +498,7 @@ export class AgentWatcher {
             state,
             tool: String(data.tool ?? ''),
             source: data.source === 't3' ? 't3' : 'claude',
+            provider: String(data.provider ?? ''),
             subagents: Number.isFinite(data.subagents) ? data.subagents : 0,
             updated: Number.isFinite(data.updated) ? data.updated : 0,
         };
@@ -485,10 +547,10 @@ class RobotSet {
     /* Returns the robot for a session, creating it on first sight. The actor is
      * reused across rescans so a robot that is already mid-bob keeps bobbing
      * rather than restarting every time a file is touched. */
-    robotFor(id) {
+    robotFor(id, agent = null) {
         let robot = this._robots.get(id);
         if (!robot) {
-            robot = new Robot(this._size);
+            robot = figureFor(agent, this._size);
             this._robots.set(id, robot);
         }
         return robot;
@@ -614,7 +676,7 @@ export class AgentsPane {
         if (!row) {
             row = new St.BoxLayout({style_class: 'di-agent-row', x_expand: true});
 
-            const robot = this._set.robotFor(agent.id);
+            const robot = this._set.robotFor(agent.id, agent);
             row.add_child(robot.actor);
 
             const text = new St.BoxLayout({
@@ -642,8 +704,7 @@ export class AgentsPane {
             this._rows.set(agent.id, row);
         }
 
-        const robot = this._set.robotFor(agent.id);
-        robot.setSource(agent.source);
+        const robot = this._set.robotFor(agent.id, agent);
         robot.setState(agent.state);
 
         row._diName.text = agent.label;
@@ -702,8 +763,7 @@ export class AgentStrip {
         this._shown = shown.map(a => a.id);
 
         for (const [index, agent] of shown.entries()) {
-            const robot = this._set.robotFor(agent.id);
-            robot.setSource(agent.source);
+            const robot = this._set.robotFor(agent.id, agent);
             robot.setState(agent.state);
 
             if (robot.actor.get_parent() !== this.actor)
