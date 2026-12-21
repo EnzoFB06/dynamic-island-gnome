@@ -1764,6 +1764,7 @@ export default class DynamicIslandExtension extends Extension {
     _buildTimer() {
         this._timerTick = 0;
         this._timerRunning = false;
+        this._timerDeadline = 0;
         this._timerRemaining = this._focusSeconds();
         this._prevTotal = this._timerRemaining;
 
@@ -2204,14 +2205,25 @@ export default class DynamicIslandExtension extends Extension {
             if (this._timerRemaining <= 0)
                 this._timerRemaining = this._focusSeconds();
 
+            /* The session ends at a moment on the wall clock, not after so
+             * many ticks. Ticks stop while the machine sleeps -- the shell is
+             * frozen, and GLib's timeouts run on a clock that does not count
+             * suspended time either -- so counting them down left a running
+             * session paused for as long as the lid was shut. Reading the
+             * wall clock on each tick makes the first one after resuming see
+             * the real time left, and finish the session if it ran out
+             * during the sleep. */
+            this._timerDeadline =
+                GLib.get_real_time() + this._timerRemaining * 1000000;
             this._timerRunning = true;
             this._timerTick = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-                this._timerRemaining = Math.max(0, this._timerRemaining - 1);
+                this._timerRemaining = this._timerLeft();
                 this._syncTimer();
 
                 if (this._timerRemaining === 0) {
                     this._timerTick = 0;
                     this._timerRunning = false;
+                    this._timerDeadline = 0;
                     this._syncTimer();
                     const minutes = Math.round(this._focusSeconds() / 60);
                     this._events?.emitTimerDone(`${minutes} min de focus`);
@@ -2223,6 +2235,13 @@ export default class DynamicIslandExtension extends Extension {
         }
 
         this._syncTimer();
+    }
+
+    /* Whole seconds until the deadline, rounded up so the display reaches
+     * 0:00 only when the time is really up. */
+    _timerLeft() {
+        const us = this._timerDeadline - GLib.get_real_time();
+        return Math.max(0, Math.ceil(us / 1000000));
     }
 
     /* No tray notification for a finished session any more.
@@ -2238,6 +2257,9 @@ export default class DynamicIslandExtension extends Extension {
      * worth what it costs. */
 
     _timerStop() {
+        if (this._timerRunning && this._timerDeadline)
+            this._timerRemaining = this._timerLeft();
+        this._timerDeadline = 0;
         this._timerRunning = false;
         if (this._timerTick) {
             GLib.Source.remove(this._timerTick);
