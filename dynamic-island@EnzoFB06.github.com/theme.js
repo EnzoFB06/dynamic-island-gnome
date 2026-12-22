@@ -7,7 +7,11 @@
  * changes on every frame of a morph; and the pane dots, which are eased.
  *
  * Neon follows the rules the research settled on: one accent (cyan), thin
- * strokes, and a single element glowing strongly at a time. */
+ * strokes, and a single element glowing strongly at a time. Glass is smoked
+ * glass over a blur: white veils on the material, one tinted action (Apple's
+ * blue), no glow anywhere, and the rings drawn as frosted tubes. */
+
+import Cairo from 'cairo';
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
@@ -42,6 +46,11 @@ export const THEMES = {
         },
         accentRunning: '#00F0FF',
         accentPaused: '#FFA53D',
+        icons: 'neon',
+        /* The island keeps the user's own background and blur settings. */
+        island: null,
+        blur: null,
+        concave: true,
         capsule: {
             base: '0, 0, 0',
             alphaFull: 1,
@@ -58,12 +67,83 @@ export const THEMES = {
             idle: 'background-color: rgba(255, 255, 255, 0.22);',
         },
     },
+
+    glass: {
+        rootClass: 'di-theme-glass',
+        /* Apple's type is sentence case, bolder and left-aligned -- the
+         * opposite of neon's tracked instrument capitals. */
+        caps: false,
+        captions: null,
+        ring: {
+            style: 'glass',
+            running: hex('#0091FF'),
+            idle: hex('#0091FF'),
+            paused: hex('#FF9F0A'),
+            light: hex('#5CB8FF'),
+            pausedLight: hex('#FFC15C'),
+            track: [1, 1, 1, 0.12],
+            rim: [1, 1, 1, 0.20],
+            width: 6,
+            head: true,
+        },
+        /* Data keeps a colour per series, in Apple's system palette: the rule
+         * of one tint is for controls, not for what is measured. */
+        gauge: {
+            style: 'glass',
+            cpu: hex('#0091FF'),
+            ram: hex('#5E5CE6'),
+            disk: hex('#30D158'),
+            light: {cpu: hex('#5CB8FF'), ram: hex('#8F8DFF'), disk: hex('#7BE495')},
+            track: [1, 1, 1, 0.12],
+            rim: [1, 1, 1, 0.16],
+            width: 4,
+            head: false,
+        },
+        accentRunning: '#3AA8FF',
+        accentPaused: '#FF9F0A',
+        icons: 'glass',
+        /* Thicker than glassmorphism guides suggest: at 0.45 grey text over a
+         * white window fell to about 3:1. The blur is not darkened much -- the
+         * tint does that -- because Shell.BlurEffect blurs a rectangle, and
+         * whatever it darkens outside the rounded corners shows. */
+        island: {base: '18, 18, 22', alpha: 0.70, edge: 'rgba(255, 255, 255, 0.14)'},
+        blur: {radius: 30, brightness: 0.92},
+        /* The concave corners imitate a cut into the bezel; on glass they
+         * would be two black wedges. */
+        concave: false,
+        capsule: {
+            base: '18, 18, 22',
+            alphaFull: 0.70,
+            alphaCompact: 0.74,
+            edgeFull: 'rgba(255, 255, 255, 0.14)',
+            edgeCompact: 'rgba(255, 255, 255, 0.12)',
+            edgeWidth: 1,
+            tileFull: 'rgba(255, 255, 255, 0.08)',
+            tileCompact: 'rgba(255, 255, 255, 0.08)',
+            /* A drop shadow under a translucent rounded surface reads as a
+             * dark rectangle stamped around it, worst at the corners. */
+            shadow: 'none',
+        },
+        dots: {
+            active: 'background-color: rgba(255, 255, 255, 0.95); box-shadow: none;',
+            idle: 'background-color: rgba(255, 255, 255, 0.28);',
+        },
+    },
 };
 
 let current = 'neon';
 
 export function theme() {
     return THEMES[current];
+}
+
+/* Returns whether anything changed; an unknown name falls back to neon. */
+export function setTheme(name) {
+    const next = name in THEMES ? name : 'neon';
+    if (next === current)
+        return false;
+    current = next;
+    return true;
 }
 
 export function themeName() {
@@ -103,6 +183,13 @@ export function ringRadius(size, spec) {
  * then the arc itself, then a thin white core that makes it read as lit.
  * Measured at about a millisecond per repaint on the target machine, and the
  * rings repaint once a second at most. */
+export function paintArc(cr, args) {
+    if (args.spec.style === 'glass')
+        paintGlassArc(cr, args);
+    else
+        paintGlowArc(cr, args);
+}
+
 export function paintGlowArc(cr, {size, fraction, rgb, spec, live = true}) {
     const half = size / 2;
     const radius = ringRadius(size, spec);
@@ -150,6 +237,72 @@ export function paintGlowArc(cr, {size, fraction, rgb, spec, live = true}) {
         cr.fill();
         cr.arc(hx, hy, spec.width * 0.6, 0, 2 * Math.PI);
         cr.setSourceRGBA(1, 1, 1, 0.95);
+        cr.fill();
+    }
+}
+
+/* A frosted tube instead of a lit wire: a pale track with a thin rim, the
+ * arc in a gradient from light to deep (Cairo has no conic gradient, so it
+ * is many short segments, overlapping a little so no seam shows), a sheen
+ * along its upper half, and a glossy bead at the head. Nothing glows. */
+function paintGlassArc(cr, {size, fraction, rgb, spec, live = true, light = rgb}) {
+    const half = size / 2;
+    const width = spec.width;
+    const radius = half - width / 2 - 2;
+    const start = -Math.PI / 2;
+    const end = start + fraction * 2 * Math.PI;
+
+    cr.setLineWidth(width);
+    cr.setSourceRGBA(...spec.track);
+    cr.arc(half, half, radius, 0, 2 * Math.PI);
+    cr.stroke();
+
+    cr.setLineWidth(1);
+    cr.setSourceRGBA(...spec.rim);
+    cr.arc(half, half, radius + width / 2, 0, 2 * Math.PI);
+    cr.stroke();
+
+    if (fraction <= 0.001)
+        return;
+
+    const steps = Math.max(2, Math.ceil(fraction * 90));
+    const step = (end - start) / steps;
+    const mix = t => light.map((c, k) => c + (rgb[k] - c) * t);
+
+    cr.setLineCap(0); /* Cairo.LineCap.BUTT */
+    cr.setLineWidth(width);
+    for (let i = 0; i < steps; i++) {
+        cr.setSourceRGBA(...mix(i / (steps - 1)), 1);
+        cr.arc(half, half, radius, start + i * step,
+            Math.min(end, start + (i + 1) * step + 0.009));
+        cr.stroke();
+    }
+
+    for (const [angle, colour] of [[start, light], [end, rgb]]) {
+        cr.arc(half + radius * Math.cos(angle), half + radius * Math.sin(angle),
+            width / 2, 0, 2 * Math.PI);
+        cr.setSourceRGBA(...colour, 1);
+        cr.fill();
+    }
+
+    const sheen = new Cairo.LinearGradient(0, half - radius, 0, half);
+    sheen.addColorStopRGBA(0, 1, 1, 1, 0.35);
+    sheen.addColorStopRGBA(1, 1, 1, 1, 0);
+    cr.setLineCap(1); /* Cairo.LineCap.ROUND */
+    cr.setLineWidth(width * 0.45);
+    cr.setSource(sheen);
+    cr.arc(half, half, radius + width * 0.15, start, end);
+    cr.stroke();
+
+    if (spec.head && live) {
+        const hx = half + radius * Math.cos(end);
+        const hy = half + radius * Math.sin(end);
+        const r = width * 0.65;
+        const bead = new Cairo.RadialGradient(hx - r / 3, hy - r / 3, 0, hx, hy, r);
+        bead.addColorStopRGBA(0, 1, 1, 1, 0.95);
+        bead.addColorStopRGBA(1, ...rgb, 0.95);
+        cr.arc(hx, hy, r, 0, 2 * Math.PI);
+        cr.setSource(bead);
         cr.fill();
     }
 }

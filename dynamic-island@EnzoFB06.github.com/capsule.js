@@ -235,12 +235,22 @@ export class DetachedCapsule {
          * spot: the pill should look as though it came out of the bezel. */
         this._setGeometry(width, 0);
         this.actor.translation_y = -12;
+        /* A background blur under a fading actor comes out blank: Clutter
+         * paints a translucent actor offscreen, where there is no background
+         * to blur. So the blur is laid only once the pill is opaque, and
+         * lifted before it fades away. */
+        this._opaque = false;
+        this._applyBlur();
         this.actor.remove_all_transitions();
         this.actor.ease({
             opacity: 255,
             translation_y: 0,
             duration: FADE_MS,
             mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onComplete: () => {
+                this._opaque = true;
+                this._applyBlur();
+            },
         });
 
         this._phase = Phase.FULL;
@@ -293,6 +303,8 @@ export class DetachedCapsule {
         this._stopGlyph();
         this._stopMorph();
 
+        this._opaque = false;
+        this._applyBlur();
         this.actor.remove_all_transitions();
         this.actor.ease({
             opacity: 0,
@@ -509,17 +521,33 @@ export class DetachedCapsule {
         ].join(' '));
     }
 
+    /* After a change of theme: the root class, and the surface if showing. */
+    retheme() {
+        applyThemeClass(this.actor);
+        if (this._phase)
+            this._applyStyle(this._phase);
+        else
+            this._applyBackground();
+    }
+
     _applyBlur() {
         this.actor.remove_effect_by_name(BLUR_EFFECT_NAME);
-        if (!this._settings.get_boolean('island-blur'))
+        if (!this._opaque)
+            return;
+
+        const s = this._settings;
+        const blur = theme().blur ?? (s.get_boolean('island-blur')
+            ? {radius: s.get_int('blur-radius'), brightness: s.get_double('blur-brightness')}
+            : null);
+        if (!blur)
             return;
 
         try {
             this.actor.add_effect_with_name(BLUR_EFFECT_NAME, new Shell.BlurEffect({
                 name: BLUR_EFFECT_NAME,
                 mode: Shell.BlurMode.BACKGROUND,
-                radius: this._settings.get_int('blur-radius'),
-                brightness: this._settings.get_double('blur-brightness'),
+                radius: blur.radius,
+                brightness: blur.brightness,
             }));
         } catch (e) {
             logError(e, 'dynamic-island: blur effect unavailable');

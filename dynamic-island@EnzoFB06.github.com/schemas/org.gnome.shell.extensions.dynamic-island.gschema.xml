@@ -20,6 +20,16 @@
       <description>"notch" sits flush with the top edge with rounded bottom corners; "floating" is a fully rounded pill detached from the edge.</description>
     </key>
 
+    <key name="theme" type="s">
+      <choices>
+        <choice value="neon"/>
+        <choice value="glass"/>
+      </choices>
+      <default>'neon'</default>
+      <summary>Visual theme</summary>
+      <description>"neon": black pill, cyan glowing lines. "glass": smoked glass over a blur, frosted rings and colour icons. Switches live.</description>
+    </key>
+
     <key name="bg-opacity" type="d">
       <default>0.92</default>
       <range min="0.0" max="1.0"/>

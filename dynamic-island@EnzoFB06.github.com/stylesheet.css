@@ -876,3 +876,330 @@
   border-color: rgba(0, 240, 255, 0.35);
   box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
 }
+
+/* =========================================================== glass theme ===
+ * Smoked glass over a blur (the tint and the blur are set from theme.js).
+ * Everything on the material is a white veil -- 6 % at rest, 10 % hovered,
+ * 16 % pressed, about 20 % chosen -- with a hairline rim; fields are darker
+ * wells, as text fields are in visionOS. One tint, Apple's blue, and only on
+ * the main action and the chosen item. No glow, no text-shadow. Type is
+ * Inter, with tabular figures so a countdown does not jitter. */
+
+/* Set on every text actor, not on the roots: the shell theme gives labels
+ * and entries a family of their own, which beats inheritance. */
+#dynamicIslandExpanded.di-theme-glass StLabel,
+#dynamicIslandExpanded.di-theme-glass StEntry,
+#dynamicIslandExpanded.di-theme-glass StButton,
+#dynamicIslandTopRow.di-theme-glass StLabel,
+#dynamicIslandCapsule.di-theme-glass StLabel {
+  font-family: "Inter Variable", sans-serif;
+}
+
+/* ---- icons: line glyphs turn white; colour icons ignore `color` */
+#dynamicIslandExpanded.di-theme-glass StIcon.di-neon,
+#dynamicIslandCapsule.di-theme-glass StIcon.di-neon,
+#dynamicIslandTopRow.di-theme-glass StIcon.di-neon {
+  color: rgba(255, 255, 255, 0.92);
+  icon-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button-accent StIcon.di-neon {
+  color: #ffffff;
+}
+
+/* ---- buttons: clear veils with a lit top edge */
+#dynamicIslandExpanded.di-theme-glass .di-button {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  padding: 7px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button:active {
+  background-color: rgba(255, 255, 255, 0.20);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button:focus {
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button:insensitive {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button-accent {
+  background-gradient-direction: vertical;
+  background-gradient-start: #3AA8FF;
+  background-gradient-end: #0091FF;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-button-accent:hover {
+  background-gradient-start: #5CB8FF;
+  background-gradient-end: #1A9CFF;
+}
+
+/* ---- timer */
+#dynamicIslandExpanded.di-theme-glass .di-timer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-timer-time {
+  font-size: 16px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  color: #ffffff;
+  text-shadow: none;
+  border-radius: 6px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-timer-time:hover {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-timer-state {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-timer-state-running {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-timer-state-paused {
+  color: #FFB340;
+}
+
+/* ---- presets: veiled capsules, the chosen one in stained blue */
+#dynamicIslandExpanded.di-theme-glass .di-presets {
+  spacing: 3px;
+  padding-top: 6px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-feature-settings: "tnum";
+  color: rgba(255, 255, 255, 0.80);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  box-shadow: none;
+  padding: 2px 5px;
+  min-width: 14px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset:active {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset:checked {
+  color: #ffffff;
+  background-color: rgba(0, 145, 255, 0.40);
+  border-color: rgba(120, 190, 255, 0.60);
+  box-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset:insensitive {
+  color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-preset:checked:insensitive {
+  color: rgba(255, 255, 255, 0.75);
+  background-color: rgba(0, 145, 255, 0.22);
+  border-color: rgba(120, 190, 255, 0.35);
+}
+
+/* ---- timer editor: dark wells, corners concentric with the island */
+#dynamicIslandExpanded.di-theme-glass .di-editor {
+  spacing: 10px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-editor-field {
+  font-size: 22px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  color: rgba(255, 255, 255, 0.90);
+  width: 60px;
+  padding: 3px 4px;
+  border-radius: 10px;
+  background-color: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  text-shadow: none;
+  caret-color: #ffffff;
+  caret-size: 2px;
+  selection-background-color: rgba(0, 145, 255, 0.55);
+  selected-color: #ffffff;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-editor-field:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-editor-field:focus {
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  text-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-editor-caption {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.60);
+  padding-top: 5px;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-editor-colon {
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.40);
+}
+
+/* ---- search: a recessed capsule */
+#dynamicIslandExpanded.di-theme-glass .di-search-entry {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 6px 14px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  caret-color: #ffffff;
+  caret-size: 2px;
+  selection-background-color: rgba(0, 145, 255, 0.55);
+  selected-color: #ffffff;
+  transition-duration: 150ms;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-entry:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-entry:focus {
+  background-color: rgba(0, 0, 0, 0.34);
+  border-color: rgba(255, 255, 255, 0.40);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-entry StLabel.hint-text {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-entry StIcon.di-neon {
+  color: rgba(255, 255, 255, 0.60);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-results .search-section-content {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-results .list-search-result,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .grid-search-result,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .overview-tile {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-results .list-search-result:hover,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .grid-search-result:hover,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .overview-tile:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-search-results .list-search-result:focus,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .list-search-result:selected,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .grid-search-result:focus,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .grid-search-result:selected,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .overview-tile:focus,
+#dynamicIslandExpanded.di-theme-glass .di-search-results .overview-tile:selected {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+/* ---- system */
+#dynamicIslandExpanded.di-theme-glass .di-gauge-value {
+  font-size: 13px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  color: #ffffff;
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-gauge-caption {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-system-rate {
+  font-size: 12px;
+  font-feature-settings: "tnum";
+  color: rgba(255, 255, 255, 0.92);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-system-uptime {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* ---- panes */
+#dynamicIslandExpanded.di-theme-glass .di-pane-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+#dynamicIslandExpanded.di-theme-glass .di-empty {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+/* ---- capsule: the surface is inline (theme.js); the type is here */
+#dynamicIslandCapsule.di-theme-glass .di-capsule-title {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+#dynamicIslandCapsule.di-theme-glass .di-capsule-body {
+  color: rgba(255, 255, 255, 0.70);
+}
+
+#dynamicIslandCapsule.di-theme-glass .di-capsule-app {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+#dynamicIslandCapsule.di-theme-glass .di-capsule-silence {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+#dynamicIslandCapsule.di-theme-glass .di-capsule-silence:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}

@@ -46,6 +46,18 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         const look = new Adw.PreferencesGroup({title: 'Apparence'});
         page.add(look);
 
+        /* The key holds the toggle's own name, so the two bind directly. */
+        const themeRow = new Adw.ActionRow({
+            title: 'Thème',
+            subtitle: 'Néon : noir, traits lumineux cyan. Verre : verre fumé flouté, icônes en couleur. Change immédiatement.',
+        });
+        const themes = new Adw.ToggleGroup({valign: Gtk.Align.CENTER});
+        themes.add(new Adw.Toggle({name: 'neon', label: 'Néon'}));
+        themes.add(new Adw.Toggle({name: 'glass', label: 'Verre'}));
+        settings.bind('theme', themes, 'active-name', Gio.SettingsBindFlags.DEFAULT);
+        themeRow.add_suffix(themes);
+        look.add(themeRow);
+
         const opacity = new Adw.SpinRow({
             title: 'Opacité du fond',
             subtitle: '1,0 = noir opaque, 0,0 = totalement transparent.',
@@ -80,12 +92,17 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         settings.bind('blur-brightness', blurBrightness, 'value', Gio.SettingsBindFlags.DEFAULT);
         look.add(blurBrightness);
 
+        /* Glass brings its own tint and blur, so these only shape neon. */
         const syncBlur = () => {
+            const neon = settings.get_string('theme') !== 'glass';
             const on = settings.get_boolean('island-blur');
-            blurRadius.sensitive = on;
-            blurBrightness.sensitive = on;
+            opacity.sensitive = neon;
+            blur.sensitive = neon;
+            blurRadius.sensitive = neon && on;
+            blurBrightness.sensitive = neon && on;
         };
         settings.connect('changed::island-blur', syncBlur);
+        settings.connect('changed::theme', syncBlur);
         syncBlur();
 
         const allMonitors = new Adw.SwitchRow({

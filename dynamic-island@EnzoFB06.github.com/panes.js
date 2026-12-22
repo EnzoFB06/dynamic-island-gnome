@@ -231,6 +231,11 @@ export class PaneDeck {
         return this.activate(this._panes[target].id);
     }
 
+    /* After a change of theme: the dots' colours are set inline. */
+    retheme() {
+        this._syncDots();
+    }
+
     _syncDots() {
         for (const pane of this._panes) {
             const isActive = pane.id === this._activeId;

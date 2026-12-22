@@ -247,8 +247,16 @@ GPL-2.0-or-later. See [LICENSE](LICENSE).
 The island's icons are [Phosphor](https://phosphoricons.com) Bold (MIT, see
 `icons/neon/LICENSE`), coloured and given their glow by the stylesheet.
 
-The neon theme sets figures in [Oxanium](https://github.com/sevmeyer/oxanium)
-and typed text in [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono),
-both under the SIL Open Font License 1.1 (see `fonts/`). `make install` copies
-them to `~/.local/share/fonts/dynamic-island`; the shell picks them up at the
-next login.
+Two themes, switched live from the preferences (Appearance → Theme):
+
+- **Neon**: black pill, cyan glowing lines, figures in
+  [Oxanium](https://github.com/sevmeyer/oxanium) and typed text in
+  [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono).
+- **Glass**: smoked glass over a blur, white veils, one blue action, frosted
+  rings, type in [Inter](https://github.com/rsms/inter), and colour icons from
+  [withicons Glass](https://github.com/withevergrow/withicons) (MIT, see
+  `icons/glass/LICENSE`) for devices, the alarm and the battery.
+
+The three fonts are under the SIL Open Font License 1.1 (see `fonts/`).
+`make install` copies them to `~/.local/share/fonts/dynamic-island`; the shell
+picks them up at the next login.

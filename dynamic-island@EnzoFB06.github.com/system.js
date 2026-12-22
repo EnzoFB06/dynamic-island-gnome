@@ -16,7 +16,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {neonIcon} from './neon.js';
-import {paintGlowArc, theme, tracked} from './theme.js';
+import {paintArc, theme, tracked} from './theme.js';
 
 /* Room for the glow is kept inside the area, so it is a little larger than
  * the ring it holds. */
@@ -71,6 +71,7 @@ class Gauge {
         /* The colour comes from the theme, looked up by metric at paint time,
          * so a theme switch only needs a repaint. */
         this._id = id;
+        this._label = label;
         this._fraction = 0;
 
         this.actor = new St.BoxLayout({
@@ -106,6 +107,11 @@ class Gauge {
         this.actor.add_child(this._caption);
     }
 
+    retheme() {
+        this._caption.text = tracked(this._label);
+        this._area.queue_repaint();
+    }
+
     /* `fraction` null means "not known yet", which is the honest state before
      * the second sample rather than a reading of zero. */
     set(fraction) {
@@ -124,10 +130,11 @@ class Gauge {
         const cr = this._area.get_context();
         const spec = theme().gauge;
 
-        paintGlowArc(cr, {
+        paintArc(cr, {
             size: GAUGE_SIZE,
             fraction: this._fraction,
             rgb: spec[this._id],
+            light: spec.light?.[this._id],
             spec,
         });
 
@@ -404,6 +411,11 @@ export class SystemPane {
         this._uptime.text = days > 0
             ? `${days} j ${hours} h`
             : `${hours} h ${minutes} min`;
+    }
+
+    retheme() {
+        for (const gauge of this._gauges.values())
+            gauge.retheme();
     }
 
     destroy() {

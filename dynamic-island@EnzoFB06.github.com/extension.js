@@ -44,8 +44,8 @@ import {EventKind, EventMonitor} from './events.js';
 import {CAPSULE_ACTOR_NAME, DetachedCapsule} from './capsule.js';
 import {SearchPane} from './search.js';
 import {AgentStrip, AgentsPane, AgentWatcher} from './agents.js';
-import {neonIcon, setNeon} from './neon.js';
-import {applyThemeClass, caps, paintGlowArc, theme, tracked} from './theme.js';
+import {neonIcon, rethemeIcons, setNeon} from './neon.js';
+import {applyThemeClass, caps, paintArc, setTheme, theme, tracked} from './theme.js';
 
 /* Indicators gathered into the island, in display order. */
 const ISLAND_ROLES = ['dateMenu', 'quickSettings'];
@@ -128,6 +128,8 @@ const EVENT_SOUNDS = {
 export default class DynamicIslandExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        /* Before anything is built: widgets read the theme as they are made. */
+        setTheme(this._settings.get_string('theme'));
         this._signals = [];
         this._origin = new Map();
         this._injections = new InjectionManager();
@@ -202,6 +204,8 @@ export default class DynamicIslandExtension extends Extension {
 
         for (const key of WATCHED_KEYS)
             this._connect(this._settings, `changed::${key}`, () => this._apply());
+
+        this._connect(this._settings, 'changed::theme', () => this._applyTheme());
 
         /* The duration is edited from inside the island, so it changes often and
          * needs only the timer resynced -- not the whole layout. */
@@ -509,7 +513,7 @@ export default class DynamicIslandExtension extends Extension {
          * the user edits them is waste. */
         this._geom = {
             radius,
-            concave: s.get_boolean('concave-corners') && !floating,
+            concave: s.get_boolean('concave-corners') && !floating && theme().concave,
             collapsedHeight: height + gap,
             opacity,
         };
@@ -1119,12 +1123,22 @@ export default class DynamicIslandExtension extends Extension {
     _animateUnit(unit, translationY, opacity) {
         const duration = this._settings.get_int('animation-duration');
 
+        /* A background blur under a translucent actor comes out blank, so
+         * the blur is lifted while the island fades and laid again once it is
+         * opaque. */
+        if (unit.isPrimary && opacity < 255)
+            unit.island.remove_effect_by_name(BLUR_EFFECT_NAME);
+
         unit.island.remove_all_transitions();
         unit.island.ease({
             translation_y: translationY,
             opacity,
             duration,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => {
+                if (unit.isPrimary && opacity === 255)
+                    this._applyBlur();
+            },
         });
 
         /* The corners are not eased in parallel: they mirror the island's
@@ -1170,6 +1184,38 @@ export default class DynamicIslandExtension extends Extension {
     }
 
     /* One look for every island, the panel's own and the satellites alike. */
+    _editorCaption(unit) {
+        const fallback = {hours: 'heures', minutes: 'minutes', seconds: 'secondes'};
+        return tracked(theme().captions?.[unit] ?? fallback[unit]);
+    }
+
+    /* A switch between themes, live. Most of it is the root class -- the
+     * stylesheet does the rest -- but what code drew or set inline has to be
+     * redone: icon files, captions, the rings, the capsule's surface, the
+     * pane dots, and the island's tint and blur. */
+    _applyTheme() {
+        if (!setTheme(this._settings.get_string('theme')))
+            return;
+
+        applyThemeClass(this._topRow);
+        applyThemeClass(this._expandedBox);
+        for (const unit of this._units ?? []) {
+            if (!unit.isPrimary)
+                applyThemeClass(unit.island);
+        }
+
+        rethemeIcons();
+
+        for (const label of this._editorCaptions ?? [])
+            label.text = this._editorCaption(label._diUnit);
+        this._systemPane?.retheme();
+        this._deck?.retheme();
+        this._capsule?.retheme();
+
+        this._syncTimer();
+        this._apply();
+    }
+
     _styleIslands() {
         const s = this._settings;
         const floating = s.get_string('style') === 'floating';
@@ -1180,8 +1226,15 @@ export default class DynamicIslandExtension extends Extension {
          * rounded. A floating pill is rounded all round and sits below the edge. */
         const corners = floating ? `${radius}px` : `0 0 ${radius}px ${radius}px`;
 
+        /* Glass brings its own tint and a hairline rim; a notch has no rim
+         * along the screen edge it is flush with. */
+        const glass = theme().island;
         const style = [
-            `background-color: rgba(0, 0, 0, ${s.get_double('bg-opacity').toFixed(3)});`,
+            glass
+                ? `background-color: rgba(${glass.base}, ${glass.alpha});` +
+                  ` border: 1px solid ${glass.edge};` +
+                  (floating ? '' : ' border-top-width: 0;')
+                : `background-color: rgba(0, 0, 0, ${s.get_double('bg-opacity').toFixed(3)});`,
             `border-radius: ${corners};`,
             `padding: 0 ${padding}px;`,
         ].join(' ');
@@ -1195,15 +1248,21 @@ export default class DynamicIslandExtension extends Extension {
         const s = this._settings;
 
         centerBox.remove_effect_by_name(BLUR_EFFECT_NAME);
-        if (!s.get_boolean('island-blur'))
+
+        /* Glass is not glass without the blur, so that theme always has one,
+         * tuned to its tint; neon keeps the user's switch and values. */
+        const blur = theme().blur ?? (s.get_boolean('island-blur')
+            ? {radius: s.get_int('blur-radius'), brightness: s.get_double('blur-brightness')}
+            : null);
+        if (!blur)
             return;
 
         try {
             centerBox.add_effect_with_name(BLUR_EFFECT_NAME, new Shell.BlurEffect({
                 name: BLUR_EFFECT_NAME,
                 mode: Shell.BlurMode.BACKGROUND,
-                radius: s.get_int('blur-radius'),
-                brightness: s.get_double('blur-brightness'),
+                radius: blur.radius,
+                brightness: blur.brightness,
             }));
         } catch (e) {
             logError(e, 'dynamic-island: blur effect unavailable');
@@ -1909,13 +1968,10 @@ export default class DynamicIslandExtension extends Extension {
         });
 
         this._timerFields = {};
+        this._editorCaptions = [];
 
-        const captions = theme().captions;
-        const units = [
-            ['hours', tracked(captions?.hours ?? 'heures')],
-            ['minutes', tracked(captions?.minutes ?? 'minutes')],
-            ['seconds', tracked(captions?.seconds ?? 'secondes')],
-        ];
+        const units = ['hours', 'minutes', 'seconds']
+            .map(key => [key, this._editorCaption(key)]);
 
         units.forEach(([key, caption], index) => {
             if (index > 0) {
@@ -1947,11 +2003,14 @@ export default class DynamicIslandExtension extends Extension {
                 });
 
             column.add_child(field);
-            column.add_child(new St.Label({
+            const captionLabel = new St.Label({
                 style_class: 'di-editor-caption',
                 text: caption,
                 x_align: Clutter.ActorAlign.CENTER,
-            }));
+            });
+            captionLabel._diUnit = key;
+            column.add_child(captionLabel);
+            this._editorCaptions.push(captionLabel);
 
             this._timerEditor.add_child(column);
             this._timerFields[key] = field;
@@ -2338,10 +2397,13 @@ export default class DynamicIslandExtension extends Extension {
          * a session not started yet is calm, not a warning. */
         const idle = !this._timerRunning && left === total;
 
-        paintGlowArc(cr, {
+        const paused = !this._timerRunning && !idle;
+
+        paintArc(cr, {
             size: RING_SIZE,
             fraction: total > 0 ? left / total : 0,
             rgb: this._timerRunning ? spec.running : (idle ? spec.idle : spec.paused),
+            light: paused ? spec.pausedLight : spec.light,
             spec,
             live: this._timerRunning,
         });
