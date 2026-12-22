@@ -246,3 +246,9 @@ GPL-2.0-or-later. See [LICENSE](LICENSE).
 
 The island's icons are [Phosphor](https://phosphoricons.com) Bold (MIT, see
 `icons/neon/LICENSE`), coloured and given their glow by the stylesheet.
+
+The neon theme sets figures in [Oxanium](https://github.com/sevmeyer/oxanium)
+and typed text in [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono),
+both under the SIL Open Font License 1.1 (see `fonts/`). `make install` copies
+them to `~/.local/share/fonts/dynamic-island`; the shell picks them up at the
+next login.

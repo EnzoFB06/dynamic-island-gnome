@@ -1,7 +1,8 @@
 UUID = dynamic-island@EnzoFB06.github.com
 INSTALL_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+FONT_DIR = $(HOME)/.local/share/fonts/dynamic-island
 
-.PHONY: all install uninstall enable disable schemas pack clean install-hooks uninstall-hooks show-hooks install-t3 uninstall-t3
+.PHONY: all install install-fonts uninstall enable disable schemas pack clean install-hooks uninstall-hooks show-hooks install-t3 uninstall-t3
 
 all: schemas
 
@@ -17,7 +18,7 @@ schemas:
 # compositor *is* the session, so installing over a running shell logged the
 # user out. Unlinking first leaves the old inode intact for the mapping that
 # still refers to it, and the new file is a new inode nobody has mapped yet.
-install: schemas
+install: schemas install-fonts
 	mkdir -p $(INSTALL_DIR)
 	cp -r --remove-destination $(UUID)/. $(INSTALL_DIR)/
 	@echo
@@ -27,9 +28,18 @@ install: schemas
 	@echo "  X11      -> Alt+F2, type 'r', Enter"
 	@echo "Then:  gnome-extensions enable $(UUID)"
 
+# St has no @font-face, so the theme's fonts (Oxanium, JetBrains Mono; both
+# SIL OFL, see fonts/) are installed for the user. The shell only sees a new
+# font after the next login.
+install-fonts:
+	mkdir -p $(FONT_DIR)
+	cp --remove-destination fonts/*.ttf $(FONT_DIR)/
+	fc-cache -f $(FONT_DIR) >/dev/null 2>&1 || true
+
 uninstall:
 	gnome-extensions disable $(UUID) 2>/dev/null || true
 	rm -rf $(INSTALL_DIR)
+	rm -rf $(FONT_DIR)
 	@echo "Removed $(INSTALL_DIR)"
 
 # The Agents pane needs Claude Code to report what it is doing. These register

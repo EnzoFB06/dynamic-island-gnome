@@ -16,9 +16,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {neonIcon} from './neon.js';
+import {paintGlowArc, theme, tracked} from './theme.js';
 
-const GAUGE_SIZE = 56;
-const GAUGE_THICKNESS = 5;
+/* Room for the glow is kept inside the area, so it is a little larger than
+ * the ring it holds. */
+const GAUGE_SIZE = 62;
 const SAMPLE_MS = 1500;
 const PRIME_MS = 250;
 
@@ -32,9 +34,9 @@ const MONITOR_APPS = [
 ];
 
 const METRICS = [
-    {id: 'cpu', label: 'CPU', rgb: [0x6a / 255, 0xa9 / 255, 0xe0 / 255]},
-    {id: 'ram', label: 'RAM', rgb: [0xb0 / 255, 0x8a / 255, 0xe0 / 255]},
-    {id: 'disk', label: 'Disque', rgb: [0x5f / 255, 0xc9 / 255, 0xa8 / 255]},
+    {id: 'cpu', label: 'CPU'},
+    {id: 'ram', label: 'RAM'},
+    {id: 'disk', label: 'Disque'},
 ];
 
 function readFile(path) {
@@ -65,8 +67,10 @@ function formatRate(bytesPerSecond) {
 }
 
 class Gauge {
-    constructor({label, rgb}) {
-        this._rgb = rgb;
+    constructor({id, label}) {
+        /* The colour comes from the theme, looked up by metric at paint time,
+         * so a theme switch only needs a repaint. */
+        this._id = id;
         this._fraction = 0;
 
         this.actor = new St.BoxLayout({
@@ -97,7 +101,7 @@ class Gauge {
         this._caption = new St.Label({
             style_class: 'di-gauge-caption',
             x_align: Clutter.ActorAlign.CENTER,
-            text: label,
+            text: tracked(label),
         });
         this.actor.add_child(this._caption);
     }
@@ -118,23 +122,14 @@ class Gauge {
 
     _paint() {
         const cr = this._area.get_context();
-        const half = GAUGE_SIZE / 2;
-        const radius = half - GAUGE_THICKNESS / 2 - 1;
-        const [r, g, b] = this._rgb;
+        const spec = theme().gauge;
 
-        cr.setLineWidth(GAUGE_THICKNESS);
-        cr.setLineCap(1); /* Cairo.LineCap.ROUND */
-
-        cr.setSourceRGBA(1, 1, 1, 0.12);
-        cr.arc(half, half, radius, 0, 2 * Math.PI);
-        cr.stroke();
-
-        if (this._fraction > 0) {
-            const start = -Math.PI / 2;
-            cr.setSourceRGBA(r, g, b, 1);
-            cr.arc(half, half, radius, start, start + this._fraction * 2 * Math.PI);
-            cr.stroke();
-        }
+        paintGlowArc(cr, {
+            size: GAUGE_SIZE,
+            fraction: this._fraction,
+            rgb: spec[this._id],
+            spec,
+        });
 
         cr.$dispose();
     }

@@ -38,23 +38,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EventKind, motifFor} from './events.js';
 import {clearNeon, neonIcon, setNeon} from './neon.js';
+import {applyThemeClass, theme} from './theme.js';
 
 export const CAPSULE_ACTOR_NAME = 'dynamicIslandCapsule';
 
 const BLUR_EFFECT_NAME = 'dynamic-island-capsule-blur';
 
-/* The island's own palette, not the reference's. ActivSpot runs on Catppuccin
- * Mocha, whose base is #1e1e2e -- the blue in that third channel is what made
- * the capsule read as a different object from the island rather than a smaller
- * one. Neutral smoky grey instead, and white at varying alpha for everything
- * drawn on it, which is how the island is painted. */
-const BASE = '28, 28, 30';
-const TILE_FULL = 'rgba(255, 255, 255, 0.10)';
-const TILE_COMPACT = 'rgba(255, 255, 255, 0.14)';
-const EDGE_FULL = 'rgba(255, 255, 255, 0.16)';
-const EDGE_COMPACT = 'rgba(255, 255, 255, 0.11)';
-/* Thick enough to read as an edge rather than an artefact of antialiasing. */
-const EDGE_WIDTH = 2;
+/* The surface, edge and icon tile come from the theme (theme.js): they are
+ * set inline, because the edge changes with the phase of a morph. */
 
 /* Eight pixels below the top edge: the island's own place, which the island
  * gives up while a capsule is showing. */
@@ -112,6 +103,7 @@ export class DetachedCapsule {
             opacity: 0,
             clip_to_allocation: true,
         });
+        applyThemeClass(this.actor);
         this.actor.set_pivot_point(0.5, 0);
 
         this._body = new St.BoxLayout({
@@ -461,9 +453,10 @@ export class DetachedCapsule {
     _applyStyle(phase) {
         const full = phase === Phase.FULL;
 
+        const look = theme().capsule;
         this._phaseStyle = full
-            ? {alpha: 0.95, border: EDGE_FULL}
-            : {alpha: 0.9, border: EDGE_COMPACT};
+            ? {alpha: look.alphaFull, border: look.edgeFull}
+            : {alpha: look.alphaCompact, border: look.edgeCompact};
 
         this._applyBackground();
 
@@ -474,7 +467,7 @@ export class DetachedCapsule {
         const tile = full ? ICON_TILE_FULL : ICON_TILE_COMPACT;
         this._iconTile.set_size(tile, tile);
         this._iconTile.set_style(
-            `background-color: ${full ? TILE_FULL : TILE_COMPACT};` +
+            `background-color: ${full ? look.tileFull : look.tileCompact};` +
             ` border-radius: ${full ? 10 : 6}px;`);
 
         this._glyph.set_size(tile, tile);
@@ -504,14 +497,15 @@ export class DetachedCapsule {
      * pill at 110 px and at 44 px alike -- and the style is set twice per
      * capsule rather than sixty times a second. */
     _applyBackground() {
+        const look = theme().capsule;
         const {alpha, border} = this._phaseStyle ??
-            {alpha: 0.95, border: EDGE_FULL};
+            {alpha: look.alphaFull, border: look.edgeFull};
 
         this.actor.set_style([
-            `background-color: rgba(${BASE}, ${alpha});`,
-            `border: ${EDGE_WIDTH}px solid ${border};`,
+            `background-color: rgba(${look.base}, ${alpha});`,
+            `border: ${look.edgeWidth}px solid ${border};`,
             'border-radius: 999px;',
-            'box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30);',
+            `box-shadow: ${look.shadow};`,
         ].join(' '));
     }
 

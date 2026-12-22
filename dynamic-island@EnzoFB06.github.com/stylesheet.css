@@ -573,3 +573,306 @@
 #dynamicIslandExpanded .di-button-accent:hover {
   background-color: rgba(124, 243, 255, 0.2);
 }
+
+/* ============================================================ neon theme ===
+ * Everything below is scoped to .di-theme-neon on the island's root actors,
+ * so another theme can sit beside it. The rules, from the research behind it:
+ * one accent (cyan #00F0FF); surfaces a step above the pill's black
+ * (#0A0A0F well, #111118 raised, #1A1A24 hover, #252532 neutral edge); 1 px
+ * strokes; and a single element glowing strongly at a time -- the focused
+ * field or the running ring. Typed text stays neutral, never neon. Oxanium
+ * for figures (its digits are all one width, so a countdown does not jitter),
+ * JetBrains Mono for what you type. */
+
+/* ---- buttons: dark wells with a hairline, lit on hover */
+#dynamicIslandExpanded.di-theme-neon .di-button {
+  background-color: #0A0A0F;
+  border: 1px solid #252532;
+  padding: 7px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-button:hover {
+  background-color: #111118;
+  border-color: rgba(0, 240, 255, 0.5);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-button:active {
+  background-color: rgba(0, 240, 255, 0.15);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-button:insensitive {
+  background-color: transparent;
+  border-color: #1A1A24;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-button-accent {
+  background-color: rgba(0, 240, 255, 0.1);
+  border: 1px solid #00F0FF;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-button-accent:hover {
+  background-color: rgba(0, 240, 255, 0.2);
+}
+
+/* ---- timer */
+#dynamicIslandExpanded.di-theme-neon .di-timer {
+  border-top: 1px solid #1A1A24;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-timer-time {
+  font-family: "Oxanium", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(0, 240, 255, 0.4);
+  border-radius: 4px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-timer-time:hover {
+  background-color: rgba(0, 240, 255, 0.1);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-timer-state {
+  font-family: "Oxanium", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #9CA3AF;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-timer-state-running {
+  color: #00F0FF;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-timer-state-paused {
+  color: #FFA53D;
+}
+
+/* ---- presets: neutral chips, only the chosen one lit. Square-ish corners:
+ * fully round pills are most of what read as Android. */
+#dynamicIslandExpanded.di-theme-neon .di-presets {
+  spacing: 3px;
+  padding-top: 6px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-preset {
+  font-family: "Oxanium", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9CA3AF;
+  background-color: #0A0A0F;
+  border: 1px solid #252532;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-preset:hover {
+  color: #E0E0E8;
+  background-color: #111118;
+  border-color: rgba(0, 240, 255, 0.5);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-preset:checked {
+  color: #00F0FF;
+  background-color: rgba(0, 240, 255, 0.1);
+  border-color: #00F0FF;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-preset:insensitive {
+  color: #3A3A4A;
+  background-color: transparent;
+  border-color: #1A1A24;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-preset:checked:insensitive {
+  color: rgba(0, 240, 255, 0.55);
+  border-color: rgba(0, 240, 255, 0.35);
+  background-color: rgba(0, 240, 255, 0.05);
+  box-shadow: none;
+}
+
+/* ---- timer editor: underlined figures instead of grey boxes */
+#dynamicIslandExpanded.di-theme-neon .di-editor {
+  spacing: 10px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-editor-field {
+  font-family: "Oxanium", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #E0E0E8;
+  width: 54px;
+  padding: 0 4px 3px 4px;
+  border-radius: 0;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid #3A3A4A;
+  box-shadow: none;
+  caret-color: #00F0FF;
+  caret-size: 2px;
+  selection-background-color: rgba(0, 240, 255, 0.4);
+  selected-color: #ffffff;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-editor-field:hover {
+  border-bottom: 1px solid rgba(0, 240, 255, 0.5);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-editor-field:focus {
+  color: #ffffff;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 2px solid #00F0FF;
+  box-shadow: none;
+  text-shadow: 0 0 6px rgba(0, 240, 255, 0.5);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-editor-caption {
+  font-family: "Oxanium", sans-serif;
+  font-size: 9.5px;
+  color: #7C7C92;
+  padding-top: 5px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-editor-colon {
+  font-family: "Oxanium", sans-serif;
+  font-size: 20px;
+  color: rgba(0, 240, 255, 0.45);
+}
+
+/* ---- search: a dark well with a faint cyan rim, lit while you type */
+#dynamicIslandExpanded.di-theme-neon .di-search-entry {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: #E0E0E8;
+  background-color: #0A0A0F;
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: 6px;
+  padding: 7px 10px;
+  box-shadow: none;
+  caret-color: #00F0FF;
+  caret-size: 2px;
+  selection-background-color: rgba(0, 240, 255, 0.4);
+  selected-color: #ffffff;
+  transition-duration: 150ms;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-entry:hover {
+  background-color: #111118;
+  border-color: rgba(0, 240, 255, 0.5);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-entry:focus {
+  background-color: #0A0A0F;
+  border-color: #00F0FF;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-entry StLabel.hint-text {
+  color: #7C7C92;
+}
+
+/* The shell's own result rows, reframed: no grey cards, a lit rim on the
+ * selected one. */
+#dynamicIslandExpanded.di-theme-neon .di-search-results .search-section-content {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-results .list-search-result,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .grid-search-result {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-results .list-search-result:hover,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .grid-search-result:hover {
+  background-color: #111118;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-results .list-search-result:focus,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .list-search-result:selected,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .grid-search-result:focus,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .grid-search-result:selected {
+  background-color: #111118;
+  border-color: rgba(0, 240, 255, 0.35);
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+}
+
+/* ---- system */
+#dynamicIslandExpanded.di-theme-neon .di-gauge-value {
+  font-family: "Oxanium", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-gauge-caption {
+  font-family: "Oxanium", sans-serif;
+  font-size: 9px;
+  color: #7C7C92;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-system-rate {
+  font-family: "Oxanium", sans-serif;
+  font-size: 11.5px;
+  color: #E0E0E8;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-system-uptime {
+  font-family: "Oxanium", sans-serif;
+  font-size: 9px;
+  color: #7C7C92;
+}
+
+/* ---- panes */
+#dynamicIslandExpanded.di-theme-neon .di-pane-name {
+  font-family: "Oxanium", sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 2px;
+  color: rgba(0, 240, 255, 0.75);
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-empty {
+  font-family: "Oxanium", sans-serif;
+  color: #7C7C92;
+}
+
+/* ---- capsule: the surface and rim are inline (theme.js); the type is here */
+#dynamicIslandCapsule.di-theme-neon .di-capsule-app {
+  font-family: "Oxanium", sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 1.8px;
+  color: #9CA3AF;
+}
+
+#dynamicIslandCapsule.di-theme-neon .di-capsule-silence {
+  background-color: #0A0A0F;
+  border: 1px solid #252532;
+}
+
+#dynamicIslandCapsule.di-theme-neon .di-capsule-silence:hover {
+  border-color: rgba(0, 240, 255, 0.5);
+}
+
+/* Application results are app tiles, not grid-search-results. */
+#dynamicIslandExpanded.di-theme-neon .di-search-results .overview-tile {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-results .overview-tile:hover {
+  background-color: #111118;
+}
+
+#dynamicIslandExpanded.di-theme-neon .di-search-results .overview-tile:focus,
+#dynamicIslandExpanded.di-theme-neon .di-search-results .overview-tile:selected {
+  background-color: #111118;
+  border-color: rgba(0, 240, 255, 0.35);
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+}

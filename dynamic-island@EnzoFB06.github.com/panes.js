@@ -16,6 +16,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {theme} from './theme.js';
+
 const DOT_SIZE = 6;
 const DOT_ACTIVE_LENGTH = 14;
 const DOT_FADE_MS = 160;
@@ -238,9 +240,7 @@ export class PaneDeck {
                 duration: DOT_FADE_MS,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             });
-            pane.dot.set_style(isActive
-                ? 'background-color: rgba(255, 255, 255, 0.95);'
-                : 'background-color: rgba(255, 255, 255, 0.38);');
+            pane.dot.set_style(isActive ? theme().dots.active : theme().dots.idle);
         }
     }
 

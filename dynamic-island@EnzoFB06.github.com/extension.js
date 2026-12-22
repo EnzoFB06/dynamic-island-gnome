@@ -45,6 +45,7 @@ import {CAPSULE_ACTOR_NAME, DetachedCapsule} from './capsule.js';
 import {SearchPane} from './search.js';
 import {AgentStrip, AgentsPane, AgentWatcher} from './agents.js';
 import {neonIcon, setNeon} from './neon.js';
+import {applyThemeClass, caps, paintGlowArc, theme, tracked} from './theme.js';
 
 /* Indicators gathered into the island, in display order. */
 const ISLAND_ROLES = ['dateMenu', 'quickSettings'];
@@ -95,8 +96,9 @@ const PRESET_MINUTES = [5, 15, 25, 45, 60];
  * widens to this while the editor is open and goes back afterwards. */
 const TIMER_EDITOR_WIDTH = 470;
 
-const RING_SIZE = 66;
-const RING_WIDTH = 5;
+/* Larger than the ring itself: the glow needs room inside the drawing area,
+ * which clips anything past its edge. */
+const RING_SIZE = 74;
 const DOT_SIZE = 7;
 /* How long a fullscreen state must hold before the island reacts to it. */
 const AUTOHIDE_SETTLE_MS = 250;
@@ -122,10 +124,6 @@ const EVENT_SOUNDS = {
     timer: 'alarm-clock-elapsed',
 };
 
-const ACCENT_RUNNING = '#6aa9e0';
-const ACCENT_PAUSED = '#e8a44c';
-const RGB_RUNNING = [0x6a / 255, 0xa9 / 255, 0xe0 / 255];
-const RGB_PAUSED = [0xe8 / 255, 0xa4 / 255, 0x4c / 255];
 
 export default class DynamicIslandExtension extends Extension {
     enable() {
@@ -589,6 +587,7 @@ export default class DynamicIslandExtension extends Extension {
                 reactive: true,
                 track_hover: true,
             });
+            applyThemeClass(island);
 
             const label = new St.Label({
                 style_class: 'di-satellite-clock',
@@ -1379,6 +1378,7 @@ export default class DynamicIslandExtension extends Extension {
 
         /* Holds the reparented dateMenu and quickSettings. */
         this._topRow = new St.BoxLayout({name: 'dynamicIslandTopRow'});
+        applyThemeClass(this._topRow);
         this._islandBody.add_child(this._topRow);
 
         /* The clock belongs on the left and the status icons on the right, the
@@ -1398,6 +1398,7 @@ export default class DynamicIslandExtension extends Extension {
             visible: false,
             reactive: true,
         });
+        applyThemeClass(this._expandedBox);
 
         /* The wheel moves between panes. Reactive children are picked through a
          * non-reactive parent, so this costs the panel nothing: clicks still
@@ -1820,7 +1821,7 @@ export default class DynamicIslandExtension extends Extension {
             orientation: Clutter.Orientation.VERTICAL,
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
-            style: 'padding: 0 14px;',
+            style: 'padding: 0 10px;',
         });
         row.add_child(text);
 
@@ -1909,10 +1910,11 @@ export default class DynamicIslandExtension extends Extension {
 
         this._timerFields = {};
 
+        const captions = theme().captions;
         const units = [
-            ['hours', 'heures'],
-            ['minutes', 'minutes'],
-            ['seconds', 'secondes'],
+            ['hours', tracked(captions?.hours ?? 'heures')],
+            ['minutes', tracked(captions?.minutes ?? 'minutes')],
+            ['seconds', tracked(captions?.seconds ?? 'secondes')],
         ];
 
         units.forEach(([key, caption], index) => {
@@ -2289,9 +2291,17 @@ export default class DynamicIslandExtension extends Extension {
             `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
         const idle = !this._timerRunning && left === total;
-        this._timerState.text = this._timerRunning
-            ? 'Focus'
-            : (idle ? 'Focus' : 'En pause');
+        this._timerState.text = caps(this._timerRunning
+            ? 'Focus · en cours'
+            : (idle ? 'Focus' : 'En pause'));
+        /* The label takes the ring's colour, so a glance at either says the
+         * same thing. */
+        this._timerState.remove_style_class_name('di-timer-state-running');
+        this._timerState.remove_style_class_name('di-timer-state-paused');
+        if (this._timerRunning)
+            this._timerState.add_style_class_name('di-timer-state-running');
+        else if (!idle)
+            this._timerState.add_style_class_name('di-timer-state-paused');
         /* Changing the length mid-session would be confusing, so the presets
          * and the field are live only while the timer is idle. */
         const total_minutes = Math.round(total / 60);
@@ -2308,7 +2318,7 @@ export default class DynamicIslandExtension extends Extension {
         if (this._timerDot) {
             this._timerDot.visible = !idle;
             this._timerDot.style = `background-color: ${
-                this._timerRunning ? ACCENT_RUNNING : ACCENT_PAUSED};`;
+                this._timerRunning ? theme().accentRunning : theme().accentPaused};`;
         }
 
         this._ring?.queue_repaint();
@@ -2323,25 +2333,18 @@ export default class DynamicIslandExtension extends Extension {
 
         const total = this._focusSeconds();
         const left = Math.min(this._timerRemaining, total);
-        const fraction = total > 0 ? left / total : 0;
+        const spec = theme().ring;
+        /* Orange means "stopped part-way", as the dot beside the clock does;
+         * a session not started yet is calm, not a warning. */
+        const idle = !this._timerRunning && left === total;
 
-        const half = RING_SIZE / 2;
-        const radius = half - RING_WIDTH / 2 - 2;
-        const [r, g, b] = this._timerRunning ? RGB_RUNNING : RGB_PAUSED;
-
-        cr.setLineWidth(RING_WIDTH);
-        cr.setLineCap(1); /* Cairo.LineCap.ROUND */
-
-        cr.setSourceRGBA(1, 1, 1, 0.12);
-        cr.arc(half, half, radius, 0, 2 * Math.PI);
-        cr.stroke();
-
-        if (fraction > 0.001) {
-            const start = -Math.PI / 2;
-            cr.setSourceRGBA(r, g, b, 1);
-            cr.arc(half, half, radius, start, start + fraction * 2 * Math.PI);
-            cr.stroke();
-        }
+        paintGlowArc(cr, {
+            size: RING_SIZE,
+            fraction: total > 0 ? left / total : 0,
+            rgb: this._timerRunning ? spec.running : (idle ? spec.idle : spec.paused),
+            spec,
+            live: this._timerRunning,
+        });
 
         cr.$dispose();
     }
