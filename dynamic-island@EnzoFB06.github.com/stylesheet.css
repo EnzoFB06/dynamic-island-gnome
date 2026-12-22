@@ -1203,3 +1203,9 @@
 #dynamicIslandCapsule.di-theme-glass .di-capsule-silence:hover {
   background-color: rgba(255, 255, 255, 0.14);
 }
+
+/* Inter runs wider than the shell's font, and app tiles have a fixed width:
+ * a size down keeps "Ajustements" whole. */
+#dynamicIslandExpanded.di-theme-glass .di-search-results .overview-tile StLabel {
+  font-size: 0.92em;
+}
