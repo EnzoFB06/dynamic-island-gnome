@@ -57,7 +57,7 @@ const WATCHED_KEYS = [
     'keep-in-fullscreen', 'fix-dock-fullscreen',
     'autohide-mode', 'reveal-edge', 'hide-delay', 'animation-duration',
     'expand-on-hover', 'expand-delay', 'shelf-width',
-    'all-monitors', 'reveal-margin', 'concave-corners', 'ring-dots',
+    'all-monitors', 'reveal-margin', 'concave-corners',
 ];
 
 /* Blur My Shell paints its own full-width blurred strip behind the panel and
@@ -2691,7 +2691,7 @@ export default class DynamicIslandExtension extends Extension {
          * ActivSpot uses: one shape appears to become the other because they
          * never share the screen. */
         this._yieldIsland();
-        this._capsule.show(event, {ringDots: this._settings.get_int('ring-dots')});
+        this._capsule.show(event);
         this._playEventSound(event.kind);
 
         /* The capsule is this notification's banner, so it counts as seen.

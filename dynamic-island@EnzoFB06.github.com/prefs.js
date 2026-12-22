@@ -148,11 +148,6 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         timer.add(duration);
 
-        timer.add(this._spin(settings, 'ring-dots',
-            'Ronds de la fin de session',
-            'Le nombre de ronds que l\u2019anneau projette vers l\u2019exterieur quand une '
-            + 'session se termine.', 4, 60));
-
         const corners = new Adw.SwitchRow({
             title: 'Coins concaves',
             subtitle: 'Evase les coins hauts de l\u2019encoche vers le bord de l\u2019ecran, '

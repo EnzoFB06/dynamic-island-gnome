@@ -58,8 +58,6 @@ export const THEMES = {
             edgeFull: 'rgba(0, 240, 255, 0.30)',
             edgeCompact: 'rgba(0, 240, 255, 0.20)',
             edgeWidth: 1,
-            tileFull: '#111118',
-            tileCompact: '#111118',
             shadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
         },
         dots: {
@@ -118,8 +116,6 @@ export const THEMES = {
             edgeFull: 'rgba(255, 255, 255, 0.14)',
             edgeCompact: 'rgba(255, 255, 255, 0.12)',
             edgeWidth: 1,
-            tileFull: 'rgba(255, 255, 255, 0.08)',
-            tileCompact: 'rgba(255, 255, 255, 0.08)',
             /* A drop shadow under a translucent rounded surface reads as a
              * dark rectangle stamped around it, worst at the corners. */
             shadow: 'none',

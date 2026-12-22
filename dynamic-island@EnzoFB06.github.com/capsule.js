@@ -36,7 +36,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {EventKind, motifFor} from './events.js';
+import {EventKind} from './events.js';
 import {clearNeon, neonIcon, setNeon} from './neon.js';
 import {applyThemeClass, theme} from './theme.js';
 
@@ -71,7 +71,6 @@ const COMPACT_MAX_WIDTH = 270;
 const ICON_TILE_FULL = 38;
 const ICON_TILE_COMPACT = 20;
 
-const GLYPH_MS = 1150;
 
 const Phase = {
     FULL: 'full',
@@ -89,7 +88,6 @@ export class DetachedCapsule {
         this._timeline = null;
         this._morph = null;
         this._phaseTimer = 0;
-        this._dotCount = 8;
 
         this.actor = new St.Widget({
             name: CAPSULE_ACTOR_NAME,
@@ -114,19 +112,13 @@ export class DetachedCapsule {
         });
         this.actor.add_child(this._body);
 
-        /* The icon sits in a tile of its own, the way it does in the reference:
-         * a rounded square a shade lighter than the pill. It is also what the
-         * per-event motion is painted into, behind the icon. */
+        /* A fixed box for the icon, so the text lines up the same whatever
+         * the icon; it draws nothing itself. */
         this._iconTile = new St.Widget({
             layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER,
-            clip_to_allocation: true,
         });
         this._body.add_child(this._iconTile);
-
-        this._glyph = new St.DrawingArea();
-        this._glyph.connect('repaint', () => this._paintGlyph());
-        this._iconTile.add_child(this._glyph);
 
         this._icon = new St.Icon({
             style_class: 'di-capsule-icon',
@@ -204,9 +196,8 @@ export class DetachedCapsule {
 
     /* ----------------------------------------------------------- showing */
 
-    show(event, {ringDots = 8} = {}) {
+    show(event) {
         this._event = event;
-        this._dotCount = ringDots;
 
         this._appLabel.text = event.appName ?? '';
         this._title.text = event.title ?? '';
@@ -254,7 +245,7 @@ export class DetachedCapsule {
         });
 
         this._phase = Phase.FULL;
-        this._morphTo(width, height, () => this._runGlyph());
+        this._morphTo(width, height, () => this._popIcon());
         this._enterContent();
         this._armPhaseTimer();
     }
@@ -286,7 +277,6 @@ export class DetachedCapsule {
             return;
 
         this._phase = Phase.COMPACT;
-        this._stopGlyph();
         this._applyStyle(Phase.COMPACT);
 
         this._morphTo(this._measureCompactWidth(), COMPACT_HEIGHT);
@@ -300,7 +290,6 @@ export class DetachedCapsule {
 
         this._phase = null;
         this._cancelPhaseTimer();
-        this._stopGlyph();
         this._stopMorph();
 
         this._opaque = false;
@@ -478,13 +467,7 @@ export class DetachedCapsule {
 
         const tile = full ? ICON_TILE_FULL : ICON_TILE_COMPACT;
         this._iconTile.set_size(tile, tile);
-        this._iconTile.set_style(
-            `background-color: ${full ? look.tileFull : look.tileCompact};` +
-            ` border-radius: ${full ? 10 : 6}px;`);
-
-        this._glyph.set_size(tile, tile);
-        this._glyph.visible = full;
-        this._icon.icon_size = full ? 21 : 12;
+        this._icon.icon_size = full ? 26 : 14;
 
         /* Compact carries one line and is centred; full is a left-aligned
          * block of three. */
@@ -554,11 +537,12 @@ export class DetachedCapsule {
         }
     }
 
-    /* ------------------------------------------------------------- glyph */
+    /* ------------------------------------------------------------- icon */
 
-    _runGlyph() {
-        this._stopGlyph();
-
+    /* The icon alone arrives with a small spring once the pill has opened;
+     * there is nothing drawn behind it -- the pill's own surface is the
+     * ground. */
+    _popIcon() {
         this._icon.remove_all_transitions();
         this._icon.set_scale(0.55, 0.55);
         this._icon.ease({
@@ -567,145 +551,14 @@ export class DetachedCapsule {
             duration: 420,
             mode: Clutter.AnimationMode.EASE_OUT_BACK,
         });
-
-        const timeline = new Clutter.Timeline({duration: GLYPH_MS, actor: this._glyph});
-        timeline.connect('new-frame', () => this._glyph?.queue_repaint());
-        timeline.connect('stopped', () => {
-            this._timeline = null;
-            this._glyph?.queue_repaint();
-        });
-
-        this._timeline = timeline;
-        timeline.start();
-    }
-
-    _stopGlyph() {
-        if (this._timeline) {
-            const timeline = this._timeline;
-            this._timeline = null;
-            timeline.stop();
-            timeline.run_dispose();
-        }
-    }
-
-    _paintGlyph() {
-        if (!this._glyph.visible)
-            return;
-
-        const cr = this._glyph.get_context();
-        const progress = this._timeline?.get_progress() ?? 1;
-        const half = this._glyph.width / 2;
-        const [r, g, b] = motifFor(this._event?.kind).rgb;
-
-        switch (this._event?.kind) {
-        case EventKind.NOTIFICATION:
-            this._paintRipples(cr, half, r, g, b, progress);
-            break;
-        case EventKind.BLUETOOTH:
-            this._paintArcs(cr, half, r, g, b, progress);
-            break;
-        case EventKind.CHARGING:
-            this._paintFill(cr, half, r, g, b, progress, true);
-            break;
-        case EventKind.UNPLUGGED:
-            this._paintFill(cr, half, r, g, b, progress, false);
-            break;
-        case EventKind.TIMER:
-            this._paintScatter(cr, half, r, g, b, progress);
-            break;
-        }
-
-        cr.$dispose();
-    }
-
-    /* Two rings leaving the centre half a cycle apart, so there is always one
-     * on its way out: a single ring reads as a glitch, two read as a pulse. */
-    _paintRipples(cr, half, r, g, b, progress) {
-        cr.setLineWidth(2);
-
-        for (const offset of [0, 0.5]) {
-            const phase = (progress + offset) % 1;
-            cr.setSourceRGBA(r, g, b, (1 - phase) * 0.55);
-            cr.arc(half, half, 11 + phase * 11, 0, 2 * Math.PI);
-            cr.stroke();
-        }
-    }
-
-    /* Three arcs lighting in sequence -- the shape every radio indicator uses,
-     * which is why it needs no caption. */
-    _paintArcs(cr, half, r, g, b, progress) {
-        cr.setLineWidth(2.2);
-        cr.setLineCap(1); /* ROUND */
-
-        for (let i = 0; i < 3; i++) {
-            const phase = Math.min(1, Math.max(0, progress * 3 - i));
-            if (phase <= 0)
-                continue;
-
-            cr.setSourceRGBA(r, g, b, 0.25 + phase * 0.55);
-            cr.arc(half - 6, half, 13 + i * 5, -Math.PI / 4, Math.PI / 4);
-            cr.stroke();
-        }
-    }
-
-    /* A ring filling to the charge level, clockwise from twelve. Draining runs
-     * the other way, so plugging in and unplugging are opposite gestures and
-     * not merely opposite colours. */
-    _paintFill(cr, half, r, g, b, progress, charging) {
-        const radius = half - 4;
-        const target = this._event?.fraction ?? 1;
-        const eased = charging ? progress : 1 - progress;
-        const sweep = target * eased * 2 * Math.PI;
-
-        cr.setLineWidth(3.5);
-        cr.setLineCap(1);
-
-        cr.setSourceRGBA(1, 1, 1, 0.12);
-        cr.arc(half, half, radius, 0, 2 * Math.PI);
-        cr.stroke();
-
-        if (sweep > 0.01) {
-            cr.setSourceRGBA(r, g, b, 1);
-            cr.arc(half, half, radius, -Math.PI / 2, -Math.PI / 2 + sweep);
-            cr.stroke();
-        }
-    }
-
-    /* The focus ring's dots, let go: they leave the circle outward and fade, in
-     * two waves so the ring empties rather than vanishing. */
-    _paintScatter(cr, half, r, g, b, progress) {
-        const count = Math.max(4, this._dotCount);
-
-        for (let wave = 0; wave < 2; wave++) {
-            const phase = Math.min(1, Math.max(0, progress * 1.6 - wave * 0.25));
-            if (phase <= 0)
-                continue;
-
-            const radius = 14 + phase * 9;
-            const dotRadius = 3.2 * (1 - phase);
-            if (dotRadius <= 0.2)
-                continue;
-
-            cr.setSourceRGBA(r, g, b, (1 - phase) * (wave === 0 ? 0.9 : 0.45));
-
-            for (let i = 0; i < count; i++) {
-                const angle = -Math.PI / 2 +
-                    (i / count) * 2 * Math.PI + wave * (Math.PI / count);
-                cr.arc(half + radius * Math.cos(angle),
-                    half + radius * Math.sin(angle), dotRadius, 0, 2 * Math.PI);
-                cr.fill();
-            }
-        }
     }
 
     destroy() {
         this._cancelPhaseTimer();
-        this._stopGlyph();
         this._stopMorph();
 
         this.actor?.destroy();
         this.actor = null;
-        this._glyph = null;
         this._icon = null;
         this._event = null;
     }

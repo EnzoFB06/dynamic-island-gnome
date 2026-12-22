@@ -16,7 +16,6 @@
 
 import 'gi://GnomeBluetooth?version=3.0';
 
-import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GnomeBluetooth from 'gi://GnomeBluetooth';
 import UPowerGlib from 'gi://UPowerGlib';
@@ -37,36 +36,6 @@ export const EventKind = {
 const UPOWER_NAME = 'org.freedesktop.UPower';
 const UPOWER_PATH = '/org/freedesktop/UPower/devices/DisplayDevice';
 const UPOWER_IFACE = 'org.freedesktop.UPower.Device';
-
-/* Per kind: the tint of the drawn motion, and how the island itself arrives.
- * BACK overshoots and settles, which reads as a bounce; a timer that has just
- * run out gets no bounce -- it should feel like a full stop. */
-const MOTIFS = {
-    [EventKind.NOTIFICATION]: {
-        rgb: [0x6a / 255, 0xa9 / 255, 0xe0 / 255],
-        mode: Clutter.AnimationMode.EASE_OUT_BACK,
-    },
-    [EventKind.CHARGING]: {
-        rgb: [0x6f / 255, 0xd0 / 255, 0x8c / 255],
-        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-    },
-    [EventKind.UNPLUGGED]: {
-        rgb: [0xe8 / 255, 0xa4 / 255, 0x4c / 255],
-        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-    },
-    [EventKind.BLUETOOTH]: {
-        rgb: [0x7a / 255, 0xa8 / 255, 0xf0 / 255],
-        mode: Clutter.AnimationMode.EASE_OUT_BACK,
-    },
-    [EventKind.TIMER]: {
-        rgb: [0x6a / 255, 0xa9 / 255, 0xe0 / 255],
-        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-    },
-};
-
-export function motifFor(kind) {
-    return MOTIFS[kind] ?? MOTIFS[EventKind.NOTIFICATION];
-}
 
 /* ------------------------------------------------------------------ monitor */
 
