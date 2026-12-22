@@ -493,3 +493,83 @@
 #dynamicIslandTopRow .di-agent-strip {
   spacing: 3px;
 }
+
+/* ----------------------------------------------------------------- neon --- */
+/* The island's icons are symbolic, so St paints them in the CSS colour; the
+ * glow is an icon-shadow of the same colour. Selectors carry an id and an
+ * element so they outrank the plain-white rules above whatever their order. */
+#dynamicIslandExpanded StIcon.di-neon-blue,
+#dynamicIslandCapsule StIcon.di-neon-blue,
+#dynamicIslandTopRow StIcon.di-neon-blue {
+  color: rgb(90, 169, 255);
+  icon-shadow: 0 0 6px rgba(90, 169, 255, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-orange,
+#dynamicIslandCapsule StIcon.di-neon-orange,
+#dynamicIslandTopRow StIcon.di-neon-orange {
+  color: rgb(255, 165, 61);
+  icon-shadow: 0 0 6px rgba(255, 165, 61, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-green,
+#dynamicIslandCapsule StIcon.di-neon-green,
+#dynamicIslandTopRow StIcon.di-neon-green {
+  color: rgb(76, 217, 138);
+  icon-shadow: 0 0 6px rgba(76, 217, 138, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-violet,
+#dynamicIslandCapsule StIcon.di-neon-violet,
+#dynamicIslandTopRow StIcon.di-neon-violet {
+  color: rgb(180, 140, 255);
+  icon-shadow: 0 0 6px rgba(180, 140, 255, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-cyan,
+#dynamicIslandCapsule StIcon.di-neon-cyan,
+#dynamicIslandTopRow StIcon.di-neon-cyan {
+  color: rgb(124, 243, 255);
+  icon-shadow: 0 0 6px rgba(124, 243, 255, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-pink,
+#dynamicIslandCapsule StIcon.di-neon-pink,
+#dynamicIslandTopRow StIcon.di-neon-pink {
+  color: rgb(255, 122, 182);
+  icon-shadow: 0 0 6px rgba(255, 122, 182, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-red,
+#dynamicIslandCapsule StIcon.di-neon-red,
+#dynamicIslandTopRow StIcon.di-neon-red {
+  color: rgb(255, 107, 107);
+  icon-shadow: 0 0 6px rgba(255, 107, 107, 0.85);
+}
+
+#dynamicIslandExpanded StIcon.di-neon-white,
+#dynamicIslandCapsule StIcon.di-neon-white,
+#dynamicIslandTopRow StIcon.di-neon-white {
+  color: rgb(255, 255, 255);
+  icon-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+}
+
+/* A control that cannot be used right now loses its colour and its glow,
+ * the way the old grey icons dimmed. */
+#dynamicIslandExpanded .di-button:insensitive StIcon.di-neon,
+#dynamicIslandExpanded .di-preset:insensitive StIcon.di-neon {
+  color: rgba(255, 255, 255, 0.28);
+  icon-shadow: none;
+}
+
+/* The accent buttons were solid blue discs, which a glowing glyph cannot sit
+ * on. They become a lit ring instead. */
+#dynamicIslandExpanded .di-button-accent {
+  background-color: rgba(124, 243, 255, 0.1);
+  border: 1px solid rgba(124, 243, 255, 0.55);
+  color: rgb(124, 243, 255);
+}
+
+#dynamicIslandExpanded .di-button-accent:hover {
+  background-color: rgba(124, 243, 255, 0.2);
+}

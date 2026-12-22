@@ -24,6 +24,8 @@ import UPowerGlib from 'gi://UPowerGlib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Urgency} from 'resource:///org/gnome/shell/ui/messageTray.js';
 
+import {deviceIcon} from './neon.js';
+
 export const EventKind = {
     NOTIFICATION: 'notification',
     CHARGING: 'charging',
@@ -100,7 +102,7 @@ export class EventMonitor {
             kind: EventKind.TIMER,
             title: 'Session terminée',
             body: detail,
-            iconName: 'alarm-symbolic',
+            neon: 'alarm',
         });
     }
 
@@ -178,7 +180,7 @@ export class EventMonitor {
             title: notification.title || source.title || 'Notification',
             body: notification.body ?? '',
             gicon: notification.gicon ?? source.icon ?? null,
-            iconName: 'preferences-system-notifications-symbolic',
+            neon: 'bell-ringing',
             /* Carried so a click on the capsule can activate it, the way a
              * click on the shell's own banner does. */
             notification,
@@ -253,7 +255,7 @@ export class EventMonitor {
                 kind: EventKind.CHARGING,
                 title: 'Branché',
                 body: detail,
-                iconName: 'battery-full-charging-symbolic',
+                neon: 'battery-charging',
                 fraction: percentage === null ? null : percentage / 100,
             });
         } else {
@@ -261,7 +263,7 @@ export class EventMonitor {
                 kind: EventKind.UNPLUGGED,
                 title: 'Sur batterie',
                 body: detail,
-                iconName: 'battery-full-symbolic',
+                neon: 'battery-full',
                 fraction: percentage === null ? null : percentage / 100,
             });
         }
@@ -324,7 +326,7 @@ export class EventMonitor {
             kind: EventKind.BLUETOOTH,
             title: device.alias || device.name || 'Appareil Bluetooth',
             body: 'Connecté',
-            iconName: device.icon || 'bluetooth-active-symbolic',
+            neon: deviceIcon(device.icon),
         });
     }
 

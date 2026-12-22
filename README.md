@@ -243,3 +243,6 @@ are installed — nothing to configure:
 ## Licence
 
 GPL-2.0-or-later. See [LICENSE](LICENSE).
+
+The island's icons are [Phosphor](https://phosphoricons.com) Bold (MIT, see
+`icons/neon/LICENSE`), coloured and given their glow by the stylesheet.

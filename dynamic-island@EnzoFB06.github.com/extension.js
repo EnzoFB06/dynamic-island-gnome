@@ -44,6 +44,7 @@ import {EventKind, EventMonitor} from './events.js';
 import {CAPSULE_ACTOR_NAME, DetachedCapsule} from './capsule.js';
 import {SearchPane} from './search.js';
 import {AgentStrip, AgentsPane, AgentWatcher} from './agents.js';
+import {neonIcon, setNeon} from './neon.js';
 
 /* Indicators gathered into the island, in display order. */
 const ISLAND_ROLES = ['dateMenu', 'quickSettings'];
@@ -1571,11 +1572,11 @@ export default class DynamicIslandExtension extends Extension {
         });
         row.add_child(this._controls);
 
-        this._prevButton = this._islandButton('media-skip-backward-symbolic',
+        this._prevButton = this._islandButton('skip-back',
             () => this._player?.previous());
-        this._playButton = this._islandButton('media-playback-start-symbolic',
+        this._playButton = this._islandButton('play',
             () => this._player?.playPause());
-        this._nextButton = this._islandButton('media-skip-forward-symbolic',
+        this._nextButton = this._islandButton('skip-forward',
             () => this._player?.next());
 
         this._emptyLabel = new St.Label({
@@ -1852,7 +1853,7 @@ export default class DynamicIslandExtension extends Extension {
          * in the middle of the ring. */
         this._editButton = new St.Button({
             style_class: 'di-preset di-preset-edit',
-            child: new St.Icon({icon_name: 'document-edit-symbolic', icon_size: 11}),
+            child: neonIcon('pencil-simple', 11),
             can_focus: true,
         });
         this._editButton.connect('clicked', () => this._openTimerEditor());
@@ -1866,7 +1867,7 @@ export default class DynamicIslandExtension extends Extension {
 
         this._timerToggle = new St.Button({
             style_class: 'di-button di-button-accent',
-            child: new St.Icon({icon_name: 'media-playback-start-symbolic', icon_size: 16}),
+            child: neonIcon('play', 16),
             can_focus: true,
         });
         this._timerToggle.connect('clicked', () => this._timerToggleRun());
@@ -1874,7 +1875,7 @@ export default class DynamicIslandExtension extends Extension {
 
         const reset = new St.Button({
             style_class: 'di-button',
-            child: new St.Icon({icon_name: 'view-refresh-symbolic', icon_size: 16}),
+            child: neonIcon('arrow-counter-clockwise', 16),
             can_focus: true,
         });
         reset.connect('clicked', () => this._timerReset());
@@ -1962,7 +1963,7 @@ export default class DynamicIslandExtension extends Extension {
 
         const accept = new St.Button({
             style_class: 'di-button di-button-accent',
-            child: new St.Icon({icon_name: 'object-select-symbolic', icon_size: 15}),
+            child: neonIcon('check', 15),
             can_focus: true,
         });
         accept.connect('clicked', () => this._closeTimerEditor(true));
@@ -1970,7 +1971,7 @@ export default class DynamicIslandExtension extends Extension {
 
         const cancel = new St.Button({
             style_class: 'di-button',
-            child: new St.Icon({icon_name: 'window-close-symbolic', icon_size: 15}),
+            child: neonIcon('x', 15),
             can_focus: true,
         });
         cancel.connect('clicked', () => this._closeTimerEditor(false));
@@ -2302,9 +2303,7 @@ export default class DynamicIslandExtension extends Extension {
         }
         this._timerButton.reactive = idle;
 
-        this._timerToggle.child.icon_name = this._timerRunning
-            ? 'media-playback-pause-symbolic'
-            : 'media-playback-start-symbolic';
+        setNeon(this._timerToggle.child, this._timerRunning ? 'pause' : 'play');
 
         if (this._timerDot) {
             this._timerDot.visible = !idle;
@@ -2351,7 +2350,7 @@ export default class DynamicIslandExtension extends Extension {
 
         const button = new St.Button({
             style_class: 'di-button',
-            child: new St.Icon({icon_name: iconName, icon_size: 18}),
+            child: neonIcon(iconName, 18),
             can_focus: true,
         });
         button.connect('clicked', onClick);
@@ -2855,9 +2854,7 @@ export default class DynamicIslandExtension extends Extension {
         this._artist.text = (player.trackArtists ?? []).join(', ');
 
         const playing = player.status === 'Playing';
-        this._playButton.child.icon_name = playing
-            ? 'media-playback-pause-symbolic'
-            : 'media-playback-start-symbolic';
+        setNeon(this._playButton.child, playing ? 'pause' : 'play');
 
         this._prevButton.reactive = player.canGoPrevious;
         this._nextButton.reactive = player.canGoNext;

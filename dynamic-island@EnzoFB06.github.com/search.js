@@ -29,6 +29,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Search from 'resource:///org/gnome/shell/ui/search.js';
 
+import {neonIcon} from './neon.js';
+
 /* Held at a fixed height rather than following the results: providers answer
  * one after another over a few hundred milliseconds, and a pane that grew with
  * each answer would make the island jump four or five times per query. */
@@ -55,10 +57,8 @@ export class SearchPane {
             can_focus: true,
             x_expand: true,
         });
-        this._entry.set_primary_icon(new St.Icon({
+        this._entry.set_primary_icon(neonIcon('magnifying-glass', 14, {
             style_class: 'di-search-icon',
-            icon_name: 'edit-find-symbolic',
-            icon_size: 14,
         }));
         this.actor.add_child(this._entry);
 

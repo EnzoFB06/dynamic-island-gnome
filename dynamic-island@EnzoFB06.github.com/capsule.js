@@ -37,6 +37,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EventKind, motifFor} from './events.js';
+import {clearNeon, neonIcon, setNeon} from './neon.js';
 
 export const CAPSULE_ACTOR_NAME = 'dynamicIslandCapsule';
 
@@ -166,10 +167,7 @@ export class DetachedCapsule {
             /* Not an alarm clock: the tile on the left already is one, and
              * two identical bells side by side say nothing about which one
              * you are meant to press. A crossed-out speaker says "silence". */
-            child: new St.Icon({
-                icon_name: 'audio-volume-muted-symbolic',
-                icon_size: 16,
-            }),
+            child: neonIcon('speaker-slash', 16),
             y_align: Clutter.ActorAlign.CENTER,
             can_focus: true,
             visible: false,
@@ -222,10 +220,14 @@ export class DetachedCapsule {
         this._title.text = event.title ?? '';
         this._bodyLabel.text = event.body ?? '';
 
-        if (event.gicon)
+        /* An application's notification keeps the application's icon; only
+         * what the island itself reports is drawn in neon. */
+        if (event.gicon) {
+            clearNeon(this._icon);
             this._icon.gicon = event.gicon;
-        else
-            this._icon.icon_name = event.iconName ?? 'dialog-information-symbolic';
+        } else {
+            setNeon(this._icon, event.neon ?? 'bell-ringing');
+        }
 
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)

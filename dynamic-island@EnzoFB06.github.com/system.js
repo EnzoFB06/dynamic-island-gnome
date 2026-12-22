@@ -15,6 +15,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {neonIcon} from './neon.js';
+
 const GAUGE_SIZE = 56;
 const GAUGE_THICKNESS = 5;
 const SAMPLE_MS = 1500;
@@ -172,8 +174,8 @@ export class SystemPane {
         });
         this.actor.add_child(side);
 
-        this._down = this._rateRow(side, 'go-down-symbolic');
-        this._up = this._rateRow(side, 'go-up-symbolic');
+        this._down = this._rateRow(side, 'arrow-down');
+        this._up = this._rateRow(side, 'arrow-up');
         this._uptime = new St.Label({style_class: 'di-system-uptime', text: ''});
         side.add_child(this._uptime);
 
@@ -189,10 +191,7 @@ export class SystemPane {
 
         this._launch = new St.Button({
             style_class: 'di-button',
-            child: new St.Icon({
-                icon_name: 'utilities-system-monitor-symbolic',
-                icon_size: 17,
-            }),
+            child: neonIcon('cpu', 17),
             y_align: Clutter.ActorAlign.CENTER,
             can_focus: true,
         });
@@ -224,9 +223,7 @@ export class SystemPane {
 
     _rateRow(parent, iconName) {
         const row = new St.BoxLayout({style_class: 'di-system-rate'});
-        row.add_child(new St.Icon({
-            icon_name: iconName,
-            icon_size: 11,
+        row.add_child(neonIcon(iconName, 11, {
             y_align: Clutter.ActorAlign.CENTER,
         }));
 
