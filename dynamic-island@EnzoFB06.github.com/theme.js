@@ -58,7 +58,10 @@ export const THEMES = {
             edgeFull: 'rgba(0, 240, 255, 0.30)',
             edgeCompact: 'rgba(0, 240, 255, 0.20)',
             edgeWidth: 1,
-            shadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+            /* No drop shadow: the capsule clips to its allocation, so a
+             * shadow stopped dead at the rectangle and drew a square box
+             * around the rounded pill. */
+            shadow: 'none',
         },
         dots: {
             active: 'background-color: #00F0FF; box-shadow: 0 0 6px rgba(0, 240, 255, 0.6);',
