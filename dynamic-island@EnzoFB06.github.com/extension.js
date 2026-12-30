@@ -39,6 +39,7 @@ import * as Mpris from 'resource:///org/gnome/shell/ui/mpris.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {PaneDeck} from './panes.js';
+import {DarkModePane} from './darkmode.js';
 import {SystemPane} from './system.js';
 import {EventKind, EventMonitor} from './events.js';
 import {CAPSULE_ACTOR_NAME, DetachedCapsule} from './capsule.js';
@@ -1559,6 +1560,23 @@ export default class DynamicIslandExtension extends Extension {
             onDestroy: () => {
                 this._systemPane?.destroy();
                 this._systemPane = null;
+            },
+        });
+
+        /* The switch for the Smart Dark extension, which has no shortcut of its
+         * own. The pane copes with Smart Dark being absent. */
+        this._darkModePane = new DarkModePane({
+            onHeightChange: () => this._morphToContentHeight(),
+        });
+        this._deck.add({
+            id: 'darkmode',
+            name: 'Mode sombre',
+            actor: this._darkModePane.actor,
+            onShow: () => this._darkModePane?.start(),
+            onHide: () => this._darkModePane?.stop(),
+            onDestroy: () => {
+                this._darkModePane?.destroy();
+                this._darkModePane = null;
             },
         });
 

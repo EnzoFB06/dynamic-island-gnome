@@ -151,6 +151,21 @@
   background-color: rgba(255, 255, 255, 0.04);
 }
 
+/* The dark mode pane: the window row, then "always" and the two modes. The
+ * toggle is the one big button, as the play button is on the media pane. */
+#dynamicIslandExpanded .di-darkmode {
+  spacing: 2px;
+}
+
+#dynamicIslandExpanded .di-darkmode-toggle {
+  padding: 9px;
+}
+
+#dynamicIslandExpanded .di-darkmode-options {
+  spacing: 4px;
+  padding-top: 8px;
+}
+
 /* The clock on a satellite island. The shell has a single panel, so monitors
  * other than the primary get this instead of the real dateMenu. */
 #dynamicIslandSatellite .di-satellite-clock {

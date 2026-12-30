@@ -61,6 +61,8 @@ const TONE = {
     'cpu': 'violet',
     'arrow-down': 'blue',
     'arrow-up': 'violet',
+    'moon': 'violet',
+    'sun': 'orange',
 };
 
 const TONES = [...new Set(Object.values(TONE))];

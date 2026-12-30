@@ -96,6 +96,13 @@ The panes:
   uptime beside them, sampled only while the pane is on screen. A button opens
   the full system monitor, because three rings can say that something is wrong
   but not what.
+- **Dark mode** — the switch for the companion Smart Dark extension, which darkens
+  a window with a shader (web pages, PDFs) and leaves photos and already-dark areas
+  alone. It acts on the last application window that had the focus, since the
+  island itself never takes it: one button for that window, a chip to make it the
+  default for the whole application, and the choice between the smart mode and a
+  plain inversion. Smart Dark has no shortcut; this pane is its only control, and
+  it says so when that extension is not enabled.
 
 ## Events
 
